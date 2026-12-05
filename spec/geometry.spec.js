@@ -1,9 +1,10 @@
+import { errorFrom } from './helpers/error-from.js';
 import { describe, expect, it } from 'vitest';
 import { Quantity } from '@neutrium/quantity';
 import { Decimal } from '@neutrium/decimal';
 import {
 	Pipe, ASME_B36_10_Pipe, ASTM_B88_Tube, ASTM_B88M_Tube, ISO_11922_Pipe, BWG_Tube,
-	PipeRangeError, PipeTypeError,
+	PipeRangeError, PipeTypeError, Port, Reducer, reducerTaperAngle,
 } from '../dist/index.js';
 
 describe("Pipe geometry", function() {
@@ -89,10 +90,11 @@ describe("Pipe geometry", function() {
 	});
 
 	it.each(['m^2', 'm/s', 'm^2/', 'not-a-unit'])('retains structured output-unit errors for %s', unit => {
-		expect(() => pipe.raw(unit)).toThrow(PipeTypeError);
-		expect(() => pipe.raw(unit)).toThrow(expect.objectContaining({
+		const error = errorFrom(() => pipe.raw(unit));
+		expect(error).toBeInstanceOf(PipeTypeError);
+		expect(error).toMatchObject({
 			code: 'INVALID_DIMENSION', field: 'unit', value: unit,
-		}));
+		});
 	});
 
 	it.each([
@@ -128,11 +130,9 @@ describe.each(["internalVolume", "materialVolume", "internalSurfaceArea", "exter
 			[new Quantity(NaN, "m"), PipeRangeError, "INVALID_LENGTH"],
 			["invalid", PipeTypeError, "INVALID_INPUT"],
 		])('rejects invalid length %s', function(length, ErrorClass, code) {
-			expect(() => calculate(length)).toThrow(ErrorClass);
-			try { calculate(length); }
-			catch(error) {
-				expect(error).toMatchObject({ field: "length", value: length, code });
-			}
+			const error = errorFrom(() => calculate(length));
+			expect(error).toBeInstanceOf(ErrorClass);
+			expect(error).toMatchObject({ field: "length", value: length, code });
 		});
 	}
 );
@@ -150,11 +150,32 @@ describe("Material density validation", function() {
 		["invalid", PipeTypeError, "INVALID_INPUT"],
 	])('rejects invalid material density %s, including for zero length', function(density, ErrorClass, code) {
 		for(const length of ["1m", "0m"]) {
-			expect(() => pipe.mass(length, density)).toThrow(ErrorClass);
-			try { pipe.mass(length, density); }
-			catch(error) {
-				expect(error).toMatchObject({ field: "density", value: density, code });
-			}
+			const error = errorFrom(() => pipe.mass(length, density));
+			expect(error).toBeInstanceOf(ErrorClass);
+			expect(error).toMatchObject({ field: "density", value: density, code });
 		}
+	});
+});
+
+describe('reducer geometry', () => {
+	const inlet = new Port({ internalDiameter: '4in' });
+	const outlet = new Port({ internalDiameter: '50mm' });
+	it('derives the included cone angle from mixed units in either orientation', () => {
+		const reducer = new Reducer({ inlet, outlet, length: '200mm' });
+		const expected = 2 * Math.atan((.1016 - .05) / .4);
+		expect(Number(reducer.taperAngle.to('rad').scalar)).toBeCloseTo(expected, 14);
+		expect(Number(reducerTaperAngle({ ...reducer }).to('deg').scalar)).toBeCloseTo(expected * 180 / Math.PI, 12);
+		expect(new Reducer({ inlet: outlet, outlet: inlet, length: '0.2m' }).taperAngle.eq(reducer.taperAngle)).toBe(true);
+		expect(() => { reducer.taperAngle = new Quantity('1deg'); }).toThrow();
+	});
+	it('does not invent an angle for missing length or eccentric geometry', () => {
+		for (const reducer of [new Reducer({ inlet, outlet }), new Reducer({ inlet, outlet, style: 'eccentric', length: '200mm' })]) {
+			expect(reducer.taperAngle).toBeUndefined();
+			expect(() => reducerTaperAngle(reducer)).toThrow();
+		}
+		const raw = { style: 'concentric', ports: { inlet, outlet }, length: '200mm' };
+		for (const length of ['0m', '-1m', '1kg', undefined]) expect(() => reducerTaperAngle({ ...raw, length })).toThrow();
+		expect(() => reducerTaperAngle({ ...raw, ports: { inlet, outlet: inlet } })).toThrow();
+		expect(() => reducerTaperAngle({ ...raw, ports: {} })).toThrow();
 	});
 });

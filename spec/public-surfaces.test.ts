@@ -7,6 +7,11 @@ import * as components from '@neutrium/pipe/components';
 import * as fittings from '@neutrium/pipe/fittings';
 import * as valves from '@neutrium/pipe/valves';
 import * as errors from '@neutrium/pipe/errors';
+import { Curve, type CurveSpecification } from '@neutrium/math';
+import type { PumpCurveInput, PumpCurveDefinitionInput } from '@neutrium/pipe/pumps';
+import { Pump, normalizePumpPerformance } from '@neutrium/pipe/pumps';
+import type { PumpPerformance, PumpCurvePointInput } from '@neutrium/pipe/pumps';
+import { normalizeHydraulicSelection } from '@neutrium/pipe/losses';
 
 const pipe: pipes.PipeDefinition = new pipes.Pipe('25mm', '2mm');
 const portPipe: pipes.PipeDefinition = pipe;
@@ -74,3 +79,97 @@ const rootMetadata: root.ComponentMetadata = componentMetadata;
 const rootNominalSize: root.NominalSize = nominalSize;
 const rootPipe: root.PipeDefinition = pipe;
 const rootPort: root.PortDefinition = port;
+
+
+const point: PumpCurvePointInput = { flow: new Quantity('1L/s'), head: '20m' };
+const physicalPump = new Pump({ inlet: port, curve: [{ flow: '0L/s', head: '30m' }, point] });
+const performance: PumpPerformance = physicalPump.performance;
+const evaluatedFlow: Quantity = physicalPump.flowAt('20m');
+const evaluatedQuantityFlow: Quantity = physicalPump.flowAt(new Quantity('20m'));
+// @ts-expect-error Inverse evaluation requires unit-bearing head.
+physicalPump.flowAt(20);
+
+const mathCurve: PumpCurveDefinitionInput = {
+	definition: Curve.polynomial({ coefficients: [40, -3, -.5], domain: [0, 6] }).toDefinition(),
+	flowScale: '10m3/h', headScale: '1m',
+};
+const equationPump = new Pump({ inlet: port, curve: mathCurve });
+
+const specification: CurveSpecification = equationPump.performance.curve.definition;
+const head: number = Curve.compile(specification).curve.evaluate(2);
+const canonicalSampleCurve: root.PumpCurve = physicalPump.performance.curve;
+// @ts-expect-error Normalized curves are generic specifications, not point arrays.
+const normalizedPoints: readonly PumpCurvePointInput[] = physicalPump.performance.curve;
+// @ts-expect-error The old normalized physical point type has been removed.
+import type { PumpCurvePoint } from '@neutrium/pipe/pumps';
+
+const pendingFit: PumpCurveInput = {
+	definition: { kind: 'fit', model: 'polynomial', degree: 2, points: [[0, 40], [2, 32], [4, 20]] },
+	flowScale: new Quantity('1L/s'), headScale: '1m',
+};
+new Pump({ inlet: port, curve: pendingFit });
+// @ts-expect-error A mathematical curve still requires unit-bearing physical scales.
+new Pump({ inlet: port, curve: { definition: mathCurve.definition, flowScale: 1, headScale: '1m' } });
+// @ts-expect-error Executable callbacks cannot be serialized as a pump curve.
+new Pump({ inlet: port, curve: { definition: (q: number) => 40 - q * q, flowScale: '1L/s', headScale: '1m' } });
+const structuralPump: root.ComponentDefinition = physicalPump;
+normalizePumpPerformance({ kind: 'pump', curve: [{ flow: '0L/s', head: '30m' }, point], flowPath: ['inlet', 'outlet'] }, physicalPump.ports);
+normalizeHydraulicSelection({ flowPath: ['inlet', 'outlet'] }, physicalPump.ports);
+// @ts-expect-error Attached performance is immutable.
+performance.curve.push(point);
+// @ts-expect-error Pump data must have units.
+new Pump({ inlet: port, curve: [{ flow: 1, head: '20m' }] });
+
+// Canonical curve names and distinct assembly entry points.
+import { SegmentBuilder } from '@neutrium/pipe/segments';
+import { SegmentBuilder as RootSegmentBuilder } from '@neutrium/pipe';
+const builderConstructor: typeof SegmentBuilder = RootSegmentBuilder;
+const leanBuilder = new SegmentBuilder({ pipe: new root.Pipe('100mm', '5mm'), length: '1m' });
+// @ts-expect-error Lightweight builders do not expose built-in valve shortcuts.
+leanBuilder.addValve({ valveType: 'gate' });
+// @ts-expect-error The lightweight export has an explicit, distinct name.
+import { PipeSegment as OldLightweightSegment } from '@neutrium/pipe/segments';
+// @ts-expect-error Use PumpCurve for the canonical output.
+import type { PumpCurveSpecification } from '@neutrium/pipe/pumps';
+// @ts-expect-error Use PumpCurveDefinitionInput for a generic specification input.
+import type { PumpCurveSpecificationInput } from '@neutrium/pipe/pumps';
+
+const staticLoss: root.HydraulicCharacteristicsInput = {
+    name: 'Resistance', loss: { kind: 'fixedK', k: 2 }, referencePort: 'inlet', flowPath: ['inlet', 'outlet'],
+};
+const modelSet: root.HydraulicModelSetInput = { kind: 'paths', models: [{ ...staticLoss, id: 'default' }] };
+const valveCurve: root.ValveCharacteristicInput = {
+    kind: 'k', referencePort: 'inlet', definition: { kind: 'polynomial', coefficients: [2], domain: [0, 1] },
+};
+const sharedPorts = { inlet: port, outlet: port };
+const pumpPerformance: root.PumpPerformanceInput = { kind: 'pump', flowPath: ['inlet', 'outlet'], curve: mathCurve };
+new root.Component({ kind: 'custom', ports: sharedPorts });
+new root.Component({ kind: 'custom', ports: sharedPorts, hydraulics: staticLoss });
+new root.Component({ kind: 'custom', ports: sharedPorts, hydraulicModels: modelSet });
+new root.Component({ kind: 'custom', ports: sharedPorts, performance: pumpPerformance });
+// @ts-expect-error Static characteristics and model sets are mutually exclusive.
+new root.Component({ kind: 'custom', ports: sharedPorts, hydraulics: staticLoss, hydraulicModels: modelSet });
+// @ts-expect-error Performance and static characteristics are mutually exclusive.
+new root.Component({ kind: 'custom', ports: sharedPorts, hydraulics: staticLoss, performance: pumpPerformance });
+// @ts-expect-error Performance and model sets are mutually exclusive.
+new root.TwoPortComponent({ kind: 'custom', inlet: port, hydraulicModels: modelSet, performance: pumpPerformance });
+// @ts-expect-error The named options type also enforces exclusivity.
+const conflictingOptions: root.ComponentOptions = { kind: 'custom', ports: sharedPorts, hydraulicModels: modelSet, performance: pumpPerformance };
+new root.Valve({ valveType: 'gate', inlet: port, characteristic: valveCurve });
+root.Valve.fromPipe(port, { valveType: 'gate', characteristic: valveCurve });
+const fullRun = new root.PipeSegment({ pipe: new root.Pipe('100mm', '5mm'), length: '1m' });
+fullRun.addValve({ valveType: 'gate', characteristic: valveCurve });
+// @ts-expect-error A valve curve and catalogue loss cannot both describe its resistance.
+new root.Valve({ valveType: 'gate', inlet: port, characteristic: valveCurve, catalogueKey: 'threeK/valve-gate' });
+// @ts-expect-error Convenience options retain the same exclusive union.
+root.Valve.fromPipe(port, { valveType: 'gate', characteristic: valveCurve, hydraulics: staticLoss });
+// @ts-expect-error Segment convenience options retain the same exclusive union.
+fullRun.addValve({ valveType: 'gate', characteristic: valveCurve, hydraulicModels: modelSet });
+// @ts-expect-error Catalogue and explicit data conflict for fittings as well.
+root.Elbow.fromPipe(port, { catalogueKey: 'fixedK/elbow-45-r1', hydraulics: staticLoss });
+// @ts-expect-error Segment elbow options retain exclusivity.
+fullRun.addElbow({ hydraulics: staticLoss, hydraulicModels: modelSet });
+// @ts-expect-error Pipe adapters cannot carry two resistance sources.
+new root.PipeComponent(new root.Pipe('100mm', '5mm'), { hydraulics: staticLoss, hydraulicModels: modelSet });
+const unnamedNetworkComponent: root.PipeNetworkComponentOptions = { definition: physicalPump, ports: { inlet: 'a', outlet: 'b' } };
+new root.PipeNetwork().addComponent(unnamedNetworkComponent);

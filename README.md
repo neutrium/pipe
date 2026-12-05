@@ -1,289 +1,210 @@
 # Neutrium.pipe
 
-Create pipe, tube, fitting, and valve definitions for engineering applications. Calculate geometry with units, select dimensions from standard catalogues, and share physical component definitions across your piping model.
+Build networks of pipes, fittings, valves and pumps using standards such as ASME B36.10, ASTM B88, ISO 11922 or custom sizes.
 
 [API reference](https://neutrium.github.io/pipe/) · [Interactive demo](https://neutrium.github.io/pipe/demo/)
 
 ## Getting started
 
-Requires Node.js 24 or newer. The package uses ES modules and includes TypeScript
-declarations. Browser applications need a bundler that resolves npm dependencies.
+Requires Node.js 24 or newer. The package uses ES modules and includes TypeScript declarations. Browser applications need an npm-compatible bundler.
 
 ```sh
-npm install @neutrium/pipe
+pnpm add @neutrium/pipe
 ```
-Then:
+
+Create a pipe from its **outer diameter and wall thickness**:
 
 ```ts
 import { Pipe } from '@neutrium/pipe';
 
-const pipe = new Pipe('100mm', '6mm'); // Outer diameter and wall thickness
+const pipe = new Pipe('100mm', '6mm');
 
 console.log(pipe.internalDiameter.to('mm').scalar.toNumber()); // 88
 console.log(pipe.internalVolume('2m').to('L').scalar.toNumber()); // About 12.16
 console.log(pipe.mass('2m', '7850kg/m3').to('kg').scalar.toNumber()); // About 27.82
 ```
 
-Dimensions accept strings with units or `Quantity` objects from `@neutrium/quantity`. Results are  Quantities, so you can convert units with `to()` and extract a JavaScript number with `scalar.toNumber()`.
+Dimension inputs accept strings with units or `Quantity` objects from `@neutrium/quantity`. Results are Quantities: use `to()` to convert units and `scalar.toNumber()` when you need a JavaScript number. Diameters and wall thicknesses must be finite and positive, with wall thickness less than half the outer diameter.
 
-## Using a pipe or tube
+## Public entry points
 
-```ts
-import {
-    ASME_B36_10_Pipe,
-    ASTM_B88_Tube,
-    ASTM_B88M_Tube,
-    ISO_11922_Pipe,
-    BWG_Tube,
-} from '@neutrium/pipe/pipes';
+The root `@neutrium/pipe` exports physical classes, network and geometry helpers,
+and loss types. Catalogue factories and lookup data are imported from `/catalogues`.
 
-const steel = ASME_B36_10_Pipe.fromDN(100, '40');
-const sameSteel = ASME_B36_10_Pipe.fromNPS(4, '40');
-const copper = new ASTM_B88_Tube('1in', 'K');
-const metricCopper = new ASTM_B88M_Tube('22mm', 'A');
-const polyethylene = new ISO_11922_Pipe('200mm', '10', 'PE80');
-const gaugeTube = new BWG_Tube('1in', '16');
-```
-
-| Class | Selection | Additional properties |
-| --- | --- | --- |
-| `ASME_B36_10_Pipe` | DN or NPS designation and schedule | `dn`, `nps`, `schedule`, `nominalSize` |
-| `ASTM_B88_Tube` | Nominal inch size and type `K`, `L`, or `M` | `type`, `nominalSize` |
-| `ASTM_B88M_Tube` | Metric designation and type `A`, `B`, or `C` | `type`, `nominalSize` |
-| `ISO_11922_Pipe` | Metric size, pressure rating string, and compound (`PE100` by default) | `pressureRating`, `compound`, `standardDimensionRatio`, `nominalSize` |
-| `BWG_Tube` | Actual outer diameter and gauge string | `gauge` |
-
-Nominal sizes are designations, not measured diameters: DN100 and NPS4 identify the same steel pipe. Prefer `fromDN()` and `fromNPS()` to make that choice explicit. They return dimensions in millimetres and inches respectively.
-
-Select an exact supported designation; catalogue constructors reject unsupported sizes and combinations. Schedules accept strings or numbers, such as `'40'` or `40`. Pressure ratings and gauges use strings, such as `'10'` and `'16'`.
-
-The PE wall table covers AS/NZS 4130 Series 1 dimensions under the historical class name `ISO_11922_Pipe`. Catalogue availability describes the bundled data, not manufacturer stock or certification. See the [catalogue data guide](guides/catalogue-data.md) for reference sources and verification coverage.
-
-## Working with geometry
-
-All pipe and tube classes expose the same geometry:
-
-| Property | Meaning |
+| Import | Main use |
 | --- | --- |
-| `outerDiameter` | Actual outside diameter |
-| `internalDiameter` | Bore diameter |
-| `wallThickness` | Pipe wall thickness |
-| `internalCrossSectionalArea` | Bore area |
-| `externalCrossSectionalArea` | Area enclosed by the outer diameter |
-| `materialCrossSectionalArea` | Pipe wall area, excluding the bore |
+| `@neutrium/pipe/pipes` | Pipe and tube classes, `PipeComponent`, built-in `PipeSegment` factories |
+| `@neutrium/pipe/connections` | `Port` and connection types |
+| `@neutrium/pipe/fittings` | `Elbow`, `Tee`, `Reducer` |
+| `@neutrium/pipe/valves` | `Valve` and opening-dependent characteristics |
+| `@neutrium/pipe/pumps` | `Pump` and performance types |
+| `@neutrium/pipe/network` | `PipeNetwork`, snapshots, editing types |
+| `@neutrium/pipe/segments` | Lightweight `SegmentBuilder` for explicitly configured catalogues |
+| `@neutrium/pipe/catalogues` | Built-in factories, catalogue lookups, and datasets |
+| `@neutrium/pipe/catalogues/core` | Configure selected or custom providers; see [provider imports](guides/catalogue-providers.md#available-providers-and-bundle-size) |
+| `@neutrium/pipe/components` | Base classes and contracts for custom equipment |
+| `@neutrium/pipe/losses` | Loss model types, normalization, and selection |
+| `@neutrium/pipe/geometry` | Reducer taper-angle calculation |
+| `@neutrium/pipe/validation`, `@neutrium/pipe/errors` | Input validation and structured errors |
 
-Outer diameter and wall thickness retain their supplied units. Calculated internal diameter and areas use the outer diameter's units. Mixed input units are supported.
+## Choose what to model
 
-```ts
-import { Pipe } from '@neutrium/pipe';
-import { Quantity } from '@neutrium/quantity';
+| You want to… | Use | Guide |
+| --- | --- | --- |
+| Calculate a pipe cross-section, volume, or mass | `Pipe` or a catalogue pipe/tube class | [Pipe](guides/pipe.md) |
+| Describe a connection opening | `Port` | [Connectors and ports](guides/connectors.md) |
+| Change direction, branch, or change bore | `Elbow`, `Tee`, `Reducer` | [Fittings](guides/fittings.md) |
+| Describe an isolation or control valve | `Valve` | [Valves](guides/valves.md) |
+| Attach a pump head/flow curve | `Pump` | [Pumps](guides/pumps.md) |
+| Assemble a uniform run with inline equipment | `PipeSegment` | [Pipe runs](guides/pipe-segments.md) |
+| Connect runs and equipment into a system | `PipeNetwork` | [Networks](guides/pipe-networks.md) |
 
-const pipe = new Pipe('100mm', new Quantity('0.6cm'));
-
-pipe.internalDiameter.to('in');
-pipe.materialCrossSectionalArea.to('cm2');
-pipe.internalVolume('2m').to('L');
-pipe.materialVolume('2m').to('m3');
-pipe.internalSurfaceArea('2m').to('m2');
-pipe.externalSurfaceArea('2m').to('m2');
-pipe.mass('2m', '7850kg/m3').to('kg');
-```
-
-Pipe diameters and wall thickness must be finite, positive lengths, with wall thickness less than half the outer diameter. Segment lengths may be zero; material density must be finite and positive, with mass-per-volume units. Surface areas exclude end faces. Mass includes the pipe wall only.
-
-### Numeric snapshots
-
-Use `raw(unit)` when passing geometry to calculations that use ordinary JavaScript numbers. Lengths use the requested unit; areas use its square. Omitting the unit uses the outer diameter's units.
+## Select standard pipe dimensions
 
 ```ts
-const geometry = pipe.raw('m');
+import { ASME_B36_10_Pipe, ASTM_B88_Tube, ISO_11922_Pipe } from '@neutrium/pipe/pipes';
 
-geometry.internalDiameter; // 0.088
-geometry.outerDiameter;    // 0.1
-geometry.wallThickness;    // 0.006
-geometry.internalCrossSectionalArea; // m²
-```
+const steel = ASME_B36_10_Pipe.fromDN(100, 40);
+const sameSteel = ASME_B36_10_Pipe.fromNPS(4, 40);
+const copper = new ASTM_B88_Tube('1in', 'K');
+const polyethylene = new ISO_11922_Pipe('200mm', '10', 'PE80');
 
-The snapshot contains all six geometry properties and is detached from the pipe. Editing it does not change the original definition.
-
-## Finding catalogue sizes
-
-Use `available*()` methods to populate size and grade selectors:
-
-```ts
-import {
-    ASME_B36_10_Pipe,
-    ASTM_B88_Tube,
-    ISO_11922_Pipe,
-    BWG_Tube,
-} from '@neutrium/pipe/pipes';
-
-ASME_B36_10_Pipe.availableSizes('NPS', '40');
-ASME_B36_10_Pipe.availableSchedules(100, 'DN');
-ASTM_B88_Tube.availableTypes(0.25);
-ISO_11922_Pipe.availablePressureRatings(200, 'PE80');
-BWG_Tube.availableGauges('1in');
-```
-
-Each catalogue class also provides `find(options)`. Results are pipe instances ordered by internal diameter, smallest first. `minimumInternalDiameter` is an inclusive lower bound; omit it to find all combinations matching the other filters.
-
-```ts
 const candidates = ASME_B36_10_Pipe.find({
     schedule: '40',
     minimumInternalDiameter: '100mm',
 });
-
-const smallest = candidates[0];
-if (smallest) {
-    console.log(smallest.dn, smallest.internalDiameter.to('mm').scalar.toNumber());
-}
-
-const polyethylene = ISO_11922_Pipe.find({
-    compound: 'PE80',
-    pressureRating: '10',
-    minimumInternalDiameter: '150mm',
-});
+console.log(candidates[0]?.dn); // 100
 ```
 
-Well-formed filters with no matches return `[]`. Malformed filters or incompatible units throw a structured error. Use the [API reference](https://neutrium.github.io/pipe/) for each catalogue's search options and discovery methods.
+Nominal designations identify catalogue rows: DN100 and NPS4 select the same steel pipe. They are not actual bore measurements. All catalogue pipe and tube classes provide the geometry methods of `Pipe`.
 
-## Fittings, valves, and connections
+Use `availableSizes()`, `availableSchedules()`, and the other discovery methods to populate selectors. `find()` returns matching pipe instances ordered by bore, smallest first; no matches returns `[]`. Constructors reject unavailable selections.
 
-A component describes physical equipment with a `kind` and named `ports`. Use `Port` for a connection, or `Port.fromPipe()` to copy a pipe's actual dimensions. Pass a nominal designation explicitly when you want to retain it.
+The [pipe guide](guides/pipe.md) also covers metric copper, BWG tubes, numeric snapshots with `raw(unit)`, and catalogue factories. The [catalogue data guide](guides/catalogue-data.md) records dimensional sources and coverage.
+
+## Assemble a pipe run
+
+A segment combines one pipe cross-section, a straight-pipe length, and ordered inline components. Start with the built-in factories:
 
 ```ts
-import { ASME_B36_10_Pipe } from '@neutrium/pipe/pipes';
-import { Port } from '@neutrium/pipe/connections';
-import { Elbow, Tee, Reducer } from '@neutrium/pipe/fittings';
-import { Valve } from '@neutrium/pipe/valves';
+import { PipeSegment } from '@neutrium/pipe/pipes';
 
-const pipe = ASME_B36_10_Pipe.fromDN(100, '40');
-const connection = Port.fromPipe(pipe, {
-    nominalSize: pipe.nominalSize,
+const run = PipeSegment.fromCatalogue('100mm', {
+    method: 'ASME_B36_10_Pipe', schedule: 40,
+    name: 'Transfer line', length: '10m', roughness: '0.045mm',
     connection: 'flanged',
 });
-const branch = new Port({ internalDiameter: '50mm' });
+run.addCatalogue('threeK/elbow-90-flanged-r2', { name: 'Outlet bend' });
+const isolation = run.addCatalogue('threeK/valve-gate', { name: 'Isolation' });
 
-const elbow = new Elbow({ port: connection, angle: 90, bendRadius: '150mm' });
-const tee = new Tee({ run: connection, branch });
-const reducer = new Reducer({ inlet: connection, outlet: branch, style: 'concentric' });
-const valve = new Valve({ valveType: 'ball', inlet: connection, boreDiameter: '80mm' });
+console.log(isolation.id, isolation.name);
+console.log(run.components.length); // 2
 
-console.log(elbow.ports.inlet.internalDiameter);
+const restored = PipeSegment.fromJSON(JSON.stringify(run));
+console.log(restored.name); // Transfer line
 ```
 
-| Definition | Ports | Options |
-| --- | --- | --- |
-| `Elbow` | `inlet`, `outlet` | Angle in degrees (default 90), optional centreline bend radius |
-| `Tee` | `run1`, `run2`, `branch` | Branch angle in degrees (default 90); branch defaults to the run port |
-| `Reducer` | `inlet`, `outlet` | `concentric` or `eccentric` style, optional length; port bores must differ |
-| `Valve` | `inlet`, `outlet` | Valve type, optional bore diameter and face-to-face length; outlet defaults to inlet |
+`addCatalogue()` creates equipment from the selected row and retains its loss data. Use `addValve()` or `addElbow()` when you want to specify their options directly, or `addComponent()` to install an existing definition.
 
-Connection and valve type identifiers are open strings. Unspecified dimensions remain undefined. Nominal sizes and connection labels alone do not establish mechanical compatibility.
+Both connection bores must match the pipe; known outer diameters and connection labels must also agree. Place tees and reducers separately in a network. Length means straight pipe, excluding equipment lengths. Roughness is optional and unit-bearing; supply a value appropriate to the surface you are modelling.
 
-### Pipe definitions and component adapters
+See [pipe runs](guides/pipe-segments.md) for insertion, replacement, reordering and orientation. See [snapshots and JSON](guides/snapshots-and-json.md) for saving and restoration. To choose only certain datasets or use supplier data, see [configuring catalogues](guides/catalogue-providers.md).
 
-Use `PipeComponent` to expose a pipe through the same inlet/outlet interface as fittings and valves:
+## Connect a network
+
+Create nodes for physical connection points and map equipment ports to them. Segments connect their inlet to `from` and outlet to `to`:
 
 ```ts
-import { Pipe, PipeComponent } from '@neutrium/pipe/pipes';
+import { Pipe, PipeSegment, PipeNetwork, Valve } from '@neutrium/pipe';
 
-const component = new PipeComponent(new Pipe('100mm', '5mm'));
+const pipe = new Pipe('100mm', '5mm');
+const network = new PipeNetwork({ name: 'Water transfer' });
+const supply = network.addNode({ name: 'Supply', elevation: '0m' });
+const joint = network.addNode({ name: 'Valve inlet', elevation: '3m' });
+const discharge = network.addNode({ name: 'Discharge', elevation: '3m' });
 
-component.ports.inlet.internalDiameter;
-component.pipe.internalCrossSectionalArea;
+network.addSegment({
+    segment: new PipeSegment({ name: 'Main', pipe, length: '20m' }),
+    from: supply, to: joint,
+});
+network.addComponent({
+    name: 'Isolation',
+    definition: Valve.fromPipe(pipe, { valveType: 'gate' }),
+    ports: { inlet: joint, outlet: discharge },
+});
+
+const saved = JSON.stringify(network);
+const restored = PipeNetwork.fromJSON(saved);
+console.log(restored.placements.length); // 2
 ```
 
-Custom geometry can implement `PipeDefinition`, whose six geometry fields are readonly Quantities. Consumers can accept `ComponentDefinition` for equipment with a `kind` and named ports, without requiring inheritance from a library class.
+Use returned handles or IDs to refer to nodes and installed items. Names are display labels. Shared nodes join compatible ports; use a reducer for a change in bore. Network attachment takes a snapshot, so editing an original segment afterward does not edit the network. Use the network's replacement and editing methods.
 
-### Creating custom components
+See [networks](guides/pipe-networks.md) for branching, batch edits and internal connection points, and [snapshots and JSON](guides/snapshots-and-json.md) for persistence.
 
-Extend `TwoPortComponent` for inline equipment or `Component<YourPortMap>` for other port arrangements. Use the public validation helpers for custom dimensions.
+## Handle invalid input
 
 ```ts
-import { Quantity } from '@neutrium/quantity';
-import { TwoPortComponent } from '@neutrium/pipe/components';
-import type { PortDefinition } from '@neutrium/pipe/connections';
-import { positiveLength } from '@neutrium/pipe/validation';
+import { Pipe, isPipeError } from '@neutrium/pipe';
 
-class Strainer extends TwoPortComponent {
-    readonly meshSize: Quantity;
-
-    constructor(port: PortDefinition, meshSize: string | Quantity) {
-        const validatedMeshSize = positiveLength(meshSize, 'meshSize', 'Mesh size');
-        super({ kind: 'strainer', inlet: port });
-        this.meshSize = validatedMeshSize;
-    }
+try
+{
+    new Pipe('100mm', '60mm'); // Wall thickness leaves no bore.
 }
-```
-
-Validate custom options before calling `super()`, because successful component construction freezes the supplied port definitions. Custom subclasses are responsible for protecting their own additional fields.
-
-## Handling invalid input
-
-Use `isPipeError()` to recognise library validation errors and inspect `code`, `field`, `value`, and `allowedValues`. Parser failures also retain `cause`.
-
-```ts
-import { ASME_B36_10_Pipe, isPipeError } from '@neutrium/pipe';
-
-try {
-    ASME_B36_10_Pipe.fromDN(100, 'unknown');
-} catch (error: unknown) {
-    if (isPipeError(error)) {
-        console.log(error.code, error.field);
-        console.log(error.allowedValues);
-    } else {
+catch (error: unknown)
+{
+    if (isPipeError(error))
+    {
+        console.log(error.code, error.field, error.message);
+    }
+    else
+    {
         throw error;
     }
 }
 ```
 
-| Error | Meaning |
+Use `code` and `field` for programmatic handling; `value` and `allowedValues` help explain a rejected input. `PipeTypeError` identifies invalid types or units, `PipeRangeError` identifies invalid ranges or geometry, and `PipeError` covers unsupported selections and hydraulic configurations. Optional defaults apply to omitted values or `undefined`; explicit `null` is rejected.
+
+## Hydraulics
+
+### Hydraulic data
+
+Add hydraulic data when you have a suitable source:
+
+| Data available | Input | Guide |
+| --- | --- | --- |
+| Published fitting or valve correlation | `catalogueKey`, or a catalogue factory | [Loss correlations](guides/loss-characteristics.md) |
+| One measured/custom loss correlation | `hydraulics` | [Loss correlations](guides/loss-characteristics.md#supply-custom-coefficients) |
+| Alternative correlations or multiple paths | `hydraulicModels` | [Component loss models](guides/hydraulic-data.md) |
+| Valve opening-to-K, Cv, or Kv curve | `Valve` option `characteristic` | [Valve characteristics](guides/valves.md#opening-dependent-characteristics) |
+| Pump head/flow samples or curve | `Pump` option `curve` | [Pumps](guides/pumps.md) |
+
+Choose one source of equipment behaviour per component. Omitted data means unknown performance. Catalogue rows retain source information and applicability; select a row appropriate to the actual geometry and operating condition. Selecting a valve type alone does not select coefficients or an opening curve.
+
+Keep current valve openings, pump speed, fluid properties, boundary conditions, and results in your hydraulic application, keyed by installed IDs. Saved physical assemblies preserve selected coefficients and curves without a catalogue lookup.
+
+### Pipe and hydraulics responsibilities
+
+Use `@neutrium/pipe` to describe a physical hydraulic network. Use `@neutrium/hydraulics` to calculate how fluid flows through it under specified operating conditions.
+
+| Responsibility | Where it belongs |
 | --- | --- |
-| `PipeTypeError` | Wrong input type, malformed value, or incompatible units |
-| `PipeRangeError` | Non-finite or out-of-range number, or impossible geometry |
-| `PipeError` | Well-formed but unsupported selection |
+| Dimensions, ports, connections, elevations, equipment IDs, and assembly editing | `@neutrium/pipe` |
+| Stored roughness, loss correlations, pump curves, and valve characteristics | `@neutrium/pipe` |
+| Boundary roles, hydraulic overrides, and evaluation of supported equipment laws | `HydraulicModel` in `@neutrium/hydraulics` |
+| Fluid properties, boundary pressures/heads, demands, valve openings, and pump speeds | A hydraulics scenario |
+| Calculated flows, pressures, losses, and convergence diagnostics | Hydraulics results |
 
-Optional defaults apply to omitted values or `undefined`; `null` is rejected.
-Use error codes and fields for programmatic handling instead of matching messages.
+You can also use physical assemblies independently or supply them to another compatible evaluator.
 
-### Public validation helpers
+## Further reading
 
-Import `positiveLength`, `nonNegativeLength`, `finiteNumber`, `lengthQuantity`, and `densityQuantity` from `@neutrium/pipe/validation` for custom components. Length and density helpers parse strings or Quantities; `finiteNumber` checks a JavaScript number without coercion. The helpers throw the same structured errors as the built-in classes.
+Start with the [guide index](guides/index.md) for a suggested reading order and examples by task. The [API reference](https://neutrium.github.io/pipe/) lists all constructor options, properties, methods, and types.
 
-## Public entry points
-
-Import from `@neutrium/pipe` for the complete API, or choose a focused feature path:
-
-| Entry point | Use |
-| --- | --- |
-| `@neutrium/pipe/pipes` | Pipe and tube classes, catalogue searches, `PipeComponent`, `PipeDefinition`, `RawPipe` |
-| `@neutrium/pipe/connections` | `Port`, connection options, `PortDefinition`, `NominalSize` |
-| `@neutrium/pipe/components` | Component base classes, component contracts, metadata types |
-| `@neutrium/pipe/fittings` | `Elbow`, `Tee`, `Reducer`, and their options |
-| `@neutrium/pipe/valves` | `Valve` and its options |
-| `@neutrium/pipe/validation` | Dimension and number validation helpers |
-| `@neutrium/pipe/errors` | Error classes, error types, and `isPipeError` |
-
-Import types from their owning feature path or the root:
-
-```ts
-import { Valve, type ValveOptions } from '@neutrium/pipe/valves';
-import type { PortDefinition } from '@neutrium/pipe/connections';
-```
-
-## Guides and reference
-
-- [API reference](https://neutrium.github.io/pipe/): constructors, properties, options, and types.
-- [Interactive demo](https://neutrium.github.io/pipe/demo/): explore catalogue dimensions and geometry.
-- [Catalogue data](guides/catalogue-data.md): dimensional sources and verification coverage.
-- [Migrating to version 3](guides/migrating-v3.md).
-- [Migrating to version 2](guides/migrating-v2.md).
-- [Development and releases](guides/development.md): tests, benchmarks, documentation builds, and publishing.
+Upgrading an existing application? Use the [version 4 migration guide](guides/migrating-v4.md), or the historical guides for [version 3](guides/migrating-v3.md) and [version 2](guides/migrating-v2.md). Repository contributors can use [development and release instructions](guides/development.md).
 
 ## License
-
-## Overview
 
 This project is licensed under the MIT License, see the [LICENCE](./LICENCE) file for details.
 
@@ -299,4 +220,4 @@ Under the following conditions:
 
 ### Disclaimer
 
-This library is provided "as is", without warranty of any kind. Use at your own risk.
+This plugin is provided "as is", without warranty of any kind. Use at your own risk.

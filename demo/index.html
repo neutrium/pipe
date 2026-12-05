@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Explore Neutrium pipe catalogues, dimensions and unit-aware geometry calculations.">
+<meta name="description" content="Explore Neutrium pipe geometry, fitting loss catalogues, pumps and physical network assemblies.">
 <meta name="theme-color" content="#426094"><title>Pipe Explorer · @neutrium/pipe</title>
 <link rel="icon" href="./assets/neutrium-logo.png"><link rel="stylesheet" href="./styles.css"><script type="module" src="./app.ts"></script>
 </head>
@@ -10,8 +10,8 @@
 <a class="skip-link" href="#lab">Skip to pipe explorer</a>
 <header class="topbar"><a class="brand" href="../"><span class="brand-mark"><img src="./assets/neutrium-logo.png" alt=""></span><span>@neutrium/pipe</span></a><nav class="topnav" aria-label="Primary navigation"><a href="../">API reference</a><a href="https://github.com/neutrium/pipe">GitHub</a></nav></header>
 <main id="lab" class="page">
-<section class="intro"><div><p class="eyebrow">Interactive pipe demo</p><h1>Every dimension.<br>Connected.</h1></div><p class="intro-copy">Explore standard pipe and tube sizes. Inspect the bore, change units and calculate geometry with the same library you use in your code.</p></section>
-<div class="presets" aria-label="Pipe examples"><button class="preset-chip" data-preset="steel">Steel · DN 100</button><button class="preset-chip" data-preset="copper">Copper · 1 inch</button><button class="preset-chip" data-preset="pe">Polyethylene · 110 mm</button><button class="preset-chip" data-preset="custom">Custom geometry</button></div>
+<section class="intro"><div><p class="eyebrow">Interactive pipe demo</p><h1>Every dimension.<br>Connected.</h1></div><p class="intro-copy">Explore standard pipe and tube sizes. Inspect the bore, calculate geometry, then assemble a run with fittings, a pump and saved network data.</p></section>
+<div class="presets" aria-label="Pipe examples"><button class="preset-chip" data-preset="steel">Steel · DN 100</button><button class="preset-chip" data-preset="copper">Copper · 1 inch</button><button class="preset-chip" data-preset="pe">Polyethylene · 110 mm</button><button class="preset-chip" data-preset="custom">Custom geometry</button><a class="preset-chip" href="#assembly">Build a network ↓</a></div>
 <div class="workspace-grid">
 <section class="panel calculator-panel" aria-labelledby="selection-title"><div class="panel-heading"><h2 id="selection-title">01 / Select a pipe</h2><div class="live-badge"><span></span>Live</div></div>
 <form id="pipe-form"><div class="pipe-fields">
@@ -27,8 +27,58 @@
 <div class="pipe-fields segment"><label class="field"><span>Segment length</span><input id="length" type="text" value="6m" spellcheck="false"></label><label class="field"><span>Material density</span><input id="density" type="text" value="7850kg/m^3" spellcheck="false"></label></div>
 <p class="field-help">Lengths and densities accept explicit units. Density is an editable example, not a catalogue material property.</p></form>
 <p id="error" class="error-message" role="alert" hidden></p>
-<div id="results"><div class="geometry"><figure><svg viewBox="0 0 320 300" role="img" aria-labelledby="diagram-title"><title id="diagram-title">Pipe cross-section, drawn to scale</title><defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#d6e1ef"/><path d="M0 0V7" stroke="#8da3c2" stroke-width="2"/></pattern></defs><circle cx="160" cy="140" r="112" fill="url(#hatch)" stroke="#426094" stroke-width="2"/><circle id="bore" cx="160" cy="140" r="98" fill="#f9fbfd" stroke="#426094" stroke-width="2"/><path d="M48 263H272M48 256V270M272 256V270" stroke="#426094"/><text id="diameter-caption" x="160" y="289" text-anchor="middle" fill="#314b78" font-size="13"></text></svg><figcaption>Cross-section · relative proportions</figcaption></figure><dl id="dimensions"></dl></div><div class="metrics" id="metrics" aria-live="polite"></div></div>
+<div id="results"><div class="geometry"><figure><svg viewBox="0 0 320 300" role="img" aria-labelledby="diagram-title"><title id="diagram-title">Pipe cross-section, drawn to scale</title><defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#d6e1ef"/><path d="M0 0V7" stroke="#8da3c2" stroke-width="2"/></pattern></defs><circle cx="160" cy="140" r="112" fill="url(#hatch)" stroke="#426094" stroke-width="2"/><circle id="bore" cx="160" cy="140" r="98" fill="#f9fbfd" stroke="#426094" stroke-width="2"/><path d="M48 263H272M48 256V270M272 256V270" stroke="#426094"/><text id="diameter-caption" x="160" y="289" text-anchor="middle" fill="#314b78" font-size="13"></text></svg><figcaption>Cross-section · relative proportions</figcaption></figure><dl id="dimensions"></dl></div><div class="metrics" id="metrics" aria-live="polite"></div><p class="field-help">Displayed results use seven significant digits. Surface areas exclude end faces.</p><details><summary>Numeric geometry snapshot · raw()</summary><pre><code id="raw-output"></code></pre></details></div>
 </section>
-<aside class="panel code-panel"><div class="panel-heading"><h2>02 / Use it</h2><button id="copy-code" class="copy-button" type="button">Copy code</button></div><pre><code id="code-output"></code></pre><p id="copy-status" role="status" class="field-help"></p><div class="install-block"><span>Install</span><code>npm install @neutrium/pipe</code></div><div class="feature-list"><div><span>01</span><p><strong>Catalogue driven</strong>Discover supported sizes and designations.</p></div><div><span>02</span><p><strong>Unit aware</strong>Convert dimensions without manual factors.</p></div><div><span>03</span><p><strong>Reusable definitions</strong>Build components from immutable geometry.</p></div></div></aside>
-</div></main><footer class="footnote"><p>Built from the current <code>@neutrium/pipe</code> source. Nominal catalogue geometry; excludes manufacturing tolerances.</p><a href="../">Explore the Pipe API →</a></footer>
+<aside class="panel code-panel"><div class="panel-heading"><h2>02 / Use it</h2><button id="copy-code" class="copy-button" type="button">Copy code</button></div><pre><code id="code-output"></code></pre><p id="copy-status" role="status" class="field-help"></p><div class="install-block"><span>Install</span><code>pnpm add @neutrium/pipe</code></div><div class="feature-list"><div><span>01</span><p><strong>Catalogue driven</strong>Discover supported sizes and designations.</p></div><div><span>02</span><p><strong>Unit aware</strong>Convert dimensions without manual factors.</p></div><div><span>03</span><p><strong>Reusable definitions</strong>Build components from immutable geometry.</p></div></div></aside>
+</div>
+<section id="assembly" class="panel assembly-panel" aria-labelledby="assembly-title">
+<div class="panel-heading"><h2 id="assembly-title">03 / Assemble a physical network</h2></div>
+<p class="intro-copy">Choose a pipe above and add it as a segment. Select a segment to edit its length and attach fittings, valves or a pump. Segments connect in the order listed.</p>
+<div class="assembly-grid">
+<div>
+<form id="assembly-form" class="pipe-fields">
+<div class="wide assembly-actions"><button id="add-segment" class="copy-button" type="button">Add pipe segment from selection above</button></div>
+<label class="field wide"><span>Selected segment</span><select id="active-segment"></select></label>
+<p id="segment-description" class="field-help wide"></p>
+<div class="wide assembly-actions"><button id="segment-up" class="copy-button" type="button">Move segment up</button><button id="segment-down" class="copy-button" type="button">Move segment down</button><button id="remove-segment" class="copy-button" type="button">Remove segment</button><button id="apply-pipe" class="copy-button" type="button">Apply pipe selection above</button></div>
+<label class="field"><span>Selected segment length</span><input id="segment-length" type="text" value="6m"></label>
+<label class="field"><span>Pipe roughness</span><input id="roughness" type="text" value="0.045mm"></label>
+<label class="field"><span>Delivery elevation</span><input id="elevation" type="text" value="3m"></label>
+<label class="field"><span>Loss method</span><select id="loss-method"><option value="fixedK">Fixed K</option><option value="twoK">2K</option><option value="threeK">3K</option><option value="equivalentLength">Equivalent length</option></select></label>
+<label class="field"><span>Fitting category</span><select id="fitting-category"><option value="elbow">Elbows</option><option value="valve">Valves</option></select></label>
+<label class="field wide"><span>Catalogue fitting</span><select id="fitting-choice"></select></label>
+<div class="wide"><button id="add-fitting" class="copy-button" type="button">Add equipment to selected segment</button></div>
+<label class="field"><span>Pump at selected segment inlet</span><select id="pump-enabled"><option value="no">No pump</option><option value="yes">Example pump</option></select></label>
+<label class="field"><span>Pump reference head at zero flow</span><input id="pump-head" type="text" value="20m"></label>
+<div class="wide"><button id="remove-pump" class="copy-button" type="button" hidden>Remove inlet pump</button></div>
+</form>
+<p class="field-help">Example pump reference samples: 0 L/s at the entered head; 10 L/s at 0 m. Pipe stores these samples without calculating an operating point.</p>
+<details><summary>Selected catalogue data and source</summary><pre><code id="fitting-data"></code></pre></details>
+<h3>Selected segment equipment · inlet to outlet</h3><ol id="inline-components" class="inline-components"></ol>
+</div>
+<div>
+<p id="assembly-error" class="error-message" role="alert" hidden></p>
+<div id="diagram-results">
+<p class="field-help">Select a pipe to add equipment, or select a fitting, valve or pump to edit or remove it.</p>
+<div id="network-diagram" class="network-diagram" aria-label="Network connections and equipment in run order"></div>
+</div>
+<form id="equipment-editor" class="equipment-editor pipe-fields" aria-labelledby="equipment-editor-title" hidden>
+<h3 id="equipment-editor-title" class="wide" tabindex="-1">Edit equipment</h3>
+<label class="field"><span>Replacement loss method</span><select id="edit-loss-method"><option value="fixedK">Fixed K</option><option value="twoK">2K</option><option value="threeK">3K</option><option value="equivalentLength">Equivalent length</option></select></label>
+<label class="field"><span>Replacement category</span><select id="edit-fitting-category"><option value="elbow">Elbows</option><option value="valve">Valves</option></select></label>
+<label class="field wide"><span>Replacement catalogue fitting</span><select id="edit-fitting-choice"></select></label>
+<p id="equipment-edit-error" class="error-message wide" role="alert" hidden></p>
+<div class="wide assembly-actions"><button id="save-fitting" class="copy-button" type="submit">Save changes</button><button id="remove-fitting" class="copy-button" type="button">Remove selected equipment</button></div>
+</form>
+<div id="assembly-results">
+<p id="assembly-status" role="status" class="field-help"></p>
+<p class="field-help">This is a physical assembly with loss and pump reference data. Flow, pressure drop and pump operating points require a hydraulic evaluator. Segment lengths describe straight pipe and exclude fittings. Connected bores must match; different pipe sizes require an explicit reducer.</p>
+<div class="assembly-actions"><button id="download-network" class="copy-button" type="button">Download network JSON</button></div>
+<details><summary>Network JSON · validated by restoring it</summary><pre><code id="network-json"></code></pre></details>
+</div>
+<details open><summary>Build this assembly in TypeScript</summary><pre><code id="assembly-code"></code></pre></details>
+</div>
+</div>
+</section>
+</main><footer class="footnote"><p>Built from the current <code>@neutrium/pipe</code> source. Nominal catalogue geometry; excludes manufacturing tolerances.</p><a href="../">Explore the Pipe API →</a></footer>
 </body></html>

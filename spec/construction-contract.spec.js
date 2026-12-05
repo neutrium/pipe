@@ -88,18 +88,16 @@ describe('Port mapping snapshots', () => {
 		expect(Object.isFrozen(valid)).toBe(false);
 	});
 
-	it('reads options.ports once and does not retain the caller mapping', () => {
-		const port = makePort();
-		const original = { inlet: port };
-		let reads = 0;
-		const options = { kind: 'custom', get ports() { return ++reads === 1 ? original : { inlet: null }; } };
-		const component = new Component(options);
-		original.inlet = null;
-		expect(reads).toBe(1);
-		expect(component.ports.inlet).toBe(port);
-		expect(component.ports).not.toBe(original);
-		expect(Object.isFrozen(component.ports)).toBe(true);
-	});
+	it('rejects an accessor on options.ports before reading or adopting data', () => {
+        const port = makePort(); let reads = 0;
+        const options = { kind: 'custom', get ports() { reads++; return { inlet: port }; } };
+        expect(() => new Component(options)).toThrow(expect.objectContaining({ field: 'ports', code: 'INVALID_INPUT' }));
+        expect(reads).toBe(0); expect(Object.isFrozen(port)).toBe(false);
+        const original = { inlet: port }, component = new Component({ kind: 'custom', ports: original });
+        original.inlet = null;
+        expect(component.ports.inlet).toBe(port); expect(component.ports).not.toBe(original);
+        expect(Object.isFrozen(component.ports)).toBe(true);
+    });
 
 	it('does not freeze earlier port values if a mapping getter throws', () => {
 		const port = makePort();
@@ -109,18 +107,17 @@ describe('Port mapping snapshots', () => {
 		expect(Object.isFrozen(port)).toBe(false);
 	});
 
-	it('reads defaulted two-port and tee options once so their shared ports stay identical', () => {
-		const port = makePort();
-		let inletReads = 0;
-		const twoPort = new TwoPortComponent({ kind: 'custom', get inlet() { inletReads++; return port; } });
-		expect(inletReads).toBe(1);
-		expect(twoPort.ports.inlet).toBe(twoPort.ports.outlet);
-		let runReads = 0;
-		const tee = new Tee({ get run() { runReads++; return port; } });
-		expect(runReads).toBe(1);
-		expect(tee.ports.run1).toBe(tee.ports.run2);
-		expect(tee.ports.run1).toBe(tee.ports.branch);
-	});
+	it('rejects accessor options and keeps defaulted ports identical for data options', () => {
+        const port = makePort(); let reads = 0;
+        expect(() => new TwoPortComponent({ kind: 'custom', get inlet() { reads++; return port; } })).toThrow(expect.objectContaining({ field: 'inlet' }));
+        expect(() => new Tee({ get run() { reads++; return port; } })).toThrow(expect.objectContaining({ field: 'run' }));
+        expect(reads).toBe(0);
+        const twoPort = new TwoPortComponent({ kind: 'custom', inlet: port });
+        expect(twoPort.ports.inlet).toBe(twoPort.ports.outlet);
+        const tee = new Tee({ run: port });
+        expect(tee.ports.run1).toBe(tee.ports.run2); expect(tee.ports.run1).toBe(tee.ports.branch);
+    });
+
 });
 
 describe('Port option snapshots', () => {

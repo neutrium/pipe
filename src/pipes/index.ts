@@ -1,8 +1,11 @@
+export { normalizePipeSegmentDefinition } from './normalizePipeSegmentDefinition.js';
 export { Pipe } from "./Pipe.js";
 export type { RawPipe } from "./Pipe.js";
 export type { PipeDefinition } from './PipeDefinition.js';
 export { PipeComponent } from './PipeComponent.js';
 export type { PipeComponentOptions } from './PipeComponent.js';
+export { PipeSegment } from './PipeSegment.js';
+export type { PipeSegmentOptions, PipeSegmentCatalogueOptions, SegmentComponent, SegmentComponentOptions, SegmentComponentReplacement, SegmentValveOptions, SegmentElbowOptions, SegmentCatalogueOptions, PipeSegmentDefinition, PipeSegmentJSON } from './PipeSegment.js';
 export { ASME_B36_10_Pipe } from "./ASME_B36_10_Pipe.js";
 export { BWG_Tube } from "./BWG_Tube.js";
 export { ASTM_B88_Tube } from "./ASTM_B88_Tube.js";
@@ -14,3 +17,4 @@ export type { ASTMB88SearchOptions, ASTMB88Type } from "./ASTM_B88_Tube.js";
 export type { ASTMB88MSearchOptions, ASTMB88MType } from "./ASTM_B88M_Tube.js";
 export type { ISOPipeSearchOptions, PECompound, PressureRating } from "./ISO_11922_Pipe.js";
 export type { BWGSearchOptions, BWGGauge } from "./BWG_Tube.js";
+export type { CatalogueBinding, InjectedPipeSegmentCatalogueOptions } from './SegmentBuilder.js';

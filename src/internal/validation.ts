@@ -6,7 +6,7 @@ import type { PipeErrorCode } from '../errors.js';
 /** Accept structural objects (including class instances), but not arrays or scalar containers. */
 export function validateObject(value: unknown, field = 'options', code: PipeErrorCode = 'INVALID_INPUT'): void
 {
-	if(value === null || typeof value !== 'object' || Object.prototype.toString.call(value) !== '[object Object]')
+	if(value === null || typeof value !== 'object' || Symbol.toStringTag in value || Object.prototype.toString.call(value) !== '[object Object]')
 	{
 		throw new PipeTypeError(field + ' must be an object', { code, field, value });
 	}

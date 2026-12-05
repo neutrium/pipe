@@ -15,19 +15,20 @@ const args = process.argv.slice(2);
 
 if(args.length !== 0 && (args.length !== 2 || args[0] !== '--archive-output' || !args[1].trim()))
 {
-	throw new Error('Usage: npm test -- [--archive-output /absolute/path/package.tgz]');
+	throw new Error('Usage: pnpm test [--archive-output /absolute/path/package.tgz]');
 }
 const archiveOutput = args.length ? resolve(args[1]) : undefined;
 
-// npm run provides its CLI path on all platforms; do not depend on a shell or
+// pnpm run provides its CLI path on all platforms; do not depend on a shell or
 // resolve dependencies through the repository's node_modules or NODE_PATH.
 const environment = { ...process.env };
 delete environment.NODE_PATH;
 
-function npm(args, cwd, capture = false)
+function pnpm(args, cwd, capture = false)
 {
-	const executable = process.env.npm_execpath;
-	return execFileSync(executable ? process.execPath : 'npm', executable ? [executable, ...args] : args, {
+	const executable = process.env.npm_config_user_agent?.startsWith('pnpm/')
+		? process.env.npm_execpath : undefined;
+	return execFileSync(executable ? process.execPath : 'pnpm', executable ? [executable, ...args] : args, {
 		cwd, env: environment, encoding: 'utf8', stdio: ['ignore', capture ? 'pipe' : 'inherit', 'inherit'],
 	});
 }
@@ -36,19 +37,21 @@ const temporary = mkdtempSync(join(tmpdir(), 'neutrium-pipe-consumer-'));
 try
 {
 	console.log('Packing the existing build (lifecycle scripts disabled).');
-	const packed = JSON.parse(npm(['pack', '--ignore-scripts', '--json', '--pack-destination', temporary], root, true));
-	const archive = join(temporary, basename(packed[0].filename));
+	const packed = JSON.parse(pnpm(['--config.ignore-scripts=true', 'pack', '--json', '--pack-destination', temporary], root, true));
+	const archive = join(temporary, basename(packed.filename));
 
 	console.log('Installing archive into an isolated consumer:', archive);
 	writeFileSync(join(temporary, 'package.json'), JSON.stringify({
 		name: 'neutrium-pipe-package-consumer', private: true, type: 'module',
+		packageManager: manifest.packageManager,
 		dependencies: {
+			// Fixtures import these packages directly; pnpm does not hoist transitive dependencies.
+			...manifest.dependencies,
 			[manifest.name]: 'file:' + archive,
-			'@neutrium/quantity': manifest.dependencies['@neutrium/quantity'],
 		},
 		devDependencies: { typescript: compiler.version },
 	}, null, 2));
-	npm(['install', '--ignore-scripts', '--include=dev', '--no-audit', '--no-fund', '--prefer-offline'], temporary);
+	pnpm(['install', '--no-frozen-lockfile', '--ignore-scripts', '--prod=false', '--prefer-offline'], temporary);
 
 	copyFileSync(join(root, 'spec/package-consumer/runtime.mjs'), join(temporary, 'runtime.mjs'));
 	console.log('Checking installed JavaScript entry points and behavior.');
@@ -59,7 +62,7 @@ try
 		copyFileSync(join(root, file), join(temporary, name));
 		return name;
 	});
-	// Standalone configuration: no repository extends, paths, baseUrl or symlinks.
+	// Standalone configuration: no repository extends, paths, baseUrl or links to the checkout.
 	writeFileSync(join(temporary, 'tsconfig.json'), JSON.stringify({
 		compilerOptions: {
 			module: 'Node16', moduleResolution: 'Node16', target: 'ES2022',

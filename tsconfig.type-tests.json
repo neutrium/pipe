@@ -4,6 +4,11 @@
 		"noEmit": true,
 		"rootDir": "."
 	},
-	"files": ["spec/types.test.ts", "spec/public-surfaces.test.ts", "spec/metadata.test.ts"],
+	"files": [
+		"spec/types.test.ts",
+		"spec/public-surfaces.test.ts",
+		"spec/metadata.test.ts",
+		"spec/losses.test.ts"
+	],
 	"include": []
 }

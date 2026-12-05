@@ -1,5 +1,9 @@
+import { equipmentOptions } from '../internal/equipment-options.js';
+import { validateOptions } from '../internal/options.js';
+import type { CatalogueLossOptions } from '../losses/types.js';
+import { catalogueHydraulics, checkCatalogueGeometry } from '../catalogues/components.js';
 import { lockProperties } from '../internal/readonly.js';
-import { validateObject, validateString } from '../internal/validation.js';
+import { validateString } from '../internal/validation.js';
 import { validatePortDefinition } from '../internal/ports.js';
 import type { Quantity } from '@neutrium/quantity';
 import { TwoPortComponent } from '../components/TwoPortComponent.js';
@@ -7,8 +11,9 @@ import type { ComponentMetadata } from '../components/Component.js';
 import type { PortDefinition } from '../connections/Port.js';
 import { lengthQuantity } from '../validation.js';
 import { PipeError, PipeRangeError } from '../errors.js';
+import { reducerTaperAngle } from '../geometry.js';
 
-export interface ReducerOptions
+export type ReducerOptions = CatalogueLossOptions &
 {
 	inlet: PortDefinition;
 	outlet: PortDefinition;
@@ -23,9 +28,15 @@ export class Reducer extends TwoPortComponent
 	readonly style: "concentric" | "eccentric";
 	readonly length?: Quantity;
 
+	/** Included cone angle; undefined for eccentric reducers or unspecified length. */
+	get taperAngle(): Quantity | undefined
+	{
+		return this.style === 'concentric' && this.length !== undefined ? reducerTaperAngle(this) : undefined;
+	}
+
 	constructor(options: ReducerOptions)
 	{
-		validateObject(options);
+		validateOptions(options, ['inlet', 'outlet', 'style', 'length', 'metadata', 'catalogueKey', 'nominalDiameter', 'hydraulics', 'hydraulicModels']);
 		const { inlet, outlet, style = "concentric", length, metadata } = options;
 		validateString(style, "style", "INVALID_COMPONENT");
 
@@ -47,9 +58,19 @@ export class Reducer extends TwoPortComponent
 		}
 
 		const parsedLength = length === undefined ? undefined : lengthQuantity(length, "length", "Reducer length");
-		super({ kind: "reducer", inlet, outlet, metadata });
+		const hydraulics = catalogueHydraulics(options, 'areaChange');
+		checkCatalogueGeometry(options.catalogueKey === undefined ? undefined : hydraulics, { port: inlet, outlet, style, length: parsedLength });
+
+		super({
+			kind: "reducer",
+			inlet,
+			outlet,
+			metadata,
+			...equipmentOptions({ hydraulics, hydraulicModels: options.hydraulicModels })
+		});
+
 		this.style = style;
 		this.length = parsedLength;
-		lockProperties(this, ["style", "length"]);
+		lockProperties(this, ["style", "length", "taperAngle"]);
 	}
 }

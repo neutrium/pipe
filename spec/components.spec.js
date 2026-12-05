@@ -21,7 +21,7 @@ describe('Ports', () => {
 		nominalSize.value = 80;
 		expect(port.nominalSize).toEqual({ system: 'DN', value: 100 });
 		expect(Object.isFrozen(port.nominalSize)).toBe(true);
-		expect(Port.fromPipe(pipe).nominalSize).toBeUndefined();
+		expect(Port.fromPipe(pipe).nominalSize).toEqual({ system: 'DN', value: 100 });
 	});
 
 	it('accepts mixed units and leaves unspecified dimensions unknown', () => {
@@ -46,11 +46,6 @@ describe('Ports', () => {
 });
 
 describe('Extensible component definitions', () => {
-	it('exports the same constructors from root and focused entry points', () => {
-		for(const Constructor of [Port, Component, TwoPortComponent, Elbow, Tee, Reducer, Valve])
-			expect(root[Constructor.name]).toBe(Constructor);
-	});
-
 	it('accepts custom kinds, arbitrary named ports, and structural port definitions', () => {
 		const port = { internalDiameter: new Quantity('20mm'), connection: 'custom', coating: 'PTFE' };
 		const ports = { supply: port, return: small, drain: small, vent: small };

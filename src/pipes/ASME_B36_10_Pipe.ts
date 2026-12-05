@@ -11,6 +11,7 @@ import { findPipes, usableDimensions, resolveSize, validateIdentifier } from './
 import type { PipeSearchOptions } from './catalogue.js';
 import { lengthQuantity } from '../validation.js';
 import { PipeError } from '../errors.js';
+import { asmeSizes } from '../internal/asmeSizes.js';
 
 export type NominalSizingSystem = "DN" | "NPS";
 
@@ -25,7 +26,7 @@ export class ASME_B36_10_Pipe extends Pipe
 {
 	readonly nominalSize: NominalSize;
 	// Schedule pipe outer diameter [<DN size>, <NPS size>, <OD in m>]
-	static readonly OD_DATA: readonly (readonly [number, number, number])[] = [[6, 1/8, 0.0103],[8, 1/4, 0.0137],[10, 3/8, 0.0171],[15, 1/2, 0.0213],[20, 3/4, 0.0267],[25, 1, 0.0334],[32, 1.25, 0.0422],[40, 1.5, 0.0483],[50, 2, 0.0603],[65, 2.5, 0.073],[80, 3, 0.0889],[90, 3.5, 0.1016],[100, 4, 0.1143],[115, 4.5, 0.127],[125, 5, 0.1413],[150, 6, 0.1683],[200, 8, 0.2191],[250, 10, 0.2731],[300, 12, 0.3239],[350, 14, 0.3556],[400, 16, 0.4064],[450, 18, 0.4572],[500, 20, 0.508],[550, 22, 0.5588],[600, 24, 0.6096],[650, 26, 0.6604],[700, 28, 0.7112],[750, 30, 0.762],[800, 32, 0.8128],[850, 34, 0.8636],[900, 36, 0.9144],[1050, 42, 1.0668]];
+	static readonly OD_DATA = asmeSizes;
 
 	// Schedule pipe wall thickness data (in m) referenced by DN size
 	// Audited against Atlas Steels 2021 (B36.10M/B36.19M-2004 basis).

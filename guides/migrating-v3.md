@@ -2,6 +2,8 @@
 
 Version 3 is a major release because it changes the runtime requirements, import paths, validation behavior and ownership of shared definitions. Use the migration steps below when upgrading from version 2.
 
+This guide describes the released version 3 behavior and dependencies. To upgrade to version 4, continue with [Migrating to version 4](migrating-v4.md), including the Quantity 7 upgrade and stricter component option validation.
+
 ## Runtime and imports
 
 Use Node.js 24 or newer and ES module imports.  Applications that use CommonJS can load the library with asynchronous `import()`. Browser applications need a bundler to resolve npm dependencies. Update direct uses of `@neutrium/quantity` to version 6; it uses `@neutrium/decimal` for decimal arithmetic. Replace `scalar.toSignificantDigits(digits)` with `scalar.toSD(digits)`.
@@ -68,7 +70,7 @@ Create a new definition to change geometry instead of assigning to its propertie
 
 A component copies and freezes its port map, but adopts and recursively freezes port definitions in place. `PipeComponent` adopts its pipe definition in the same way. Finish building custom data before attachment and keep mutable network state (flow, pressure, valve opening) outside these reusable physical definitions. Custom subclasses should validate their additional options before calling `super()`; built-in validation failures leave supplied definitions unfrozen.
 
-Metadata is copied and recursively frozen. Use `ComponentMetadata` and `ComponentMetadataValue` for plain records, arrays, primitives and Quantities; convert dates, maps, sets, functions and other unsupported values to plain data. Metadata accessors are rejected. See [creating custom components](../README.md#creating-custom-components) and [public validation helpers](../README.md#public-validation-helpers) when extending the library.
+Metadata is copied and recursively frozen. Use `ComponentMetadata` and `ComponentMetadataValue` for plain records, arrays, primitives and Quantities; convert dates, maps, sets, functions and other unsupported values to plain data. Metadata accessors are rejected. See [creating custom components](custom-components.md) and [public validation helpers](custom-components.md#public-validation-helpers) when extending the library.
 
 ## Structural geometry contracts
 

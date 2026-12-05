@@ -1,10 +1,12 @@
 .DS_STORE
 
 #################
-## npm
+## Package managers
 #################
 
 npm-debug.log
+pnpm-debug.log
+.pnpm-store/
 node_modules/
 bower_components/
 .vitest/

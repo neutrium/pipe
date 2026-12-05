@@ -1,6 +1,7 @@
+import { createPipeFromCatalogue } from '../dist/catalogues/createPipeFromCatalogue.js';
 import { performance } from 'node:perf_hooks';
 import { Quantity } from '@neutrium/quantity';
-import { Port, Elbow, Tee, PipeComponent, Pipe, ASME_B36_10_Pipe, ISO_11922_Pipe } from '../dist/index.js';
+import { Port, Elbow, Tee, PipeComponent, Pipe, ASME_B36_10_Pipe, ISO_11922_Pipe, Pump, Valve } from '../dist/index.js';
 
 const iterations = Number(process.env.BENCH_ITERATIONS ?? 1000);
 const samples = Number(process.env.BENCH_SAMPLES ?? 5);
@@ -13,7 +14,13 @@ if(!Number.isSafeInteger(iterations) || iterations < 1 || !Number.isSafeInteger(
 const port = new Port({ internalDiameter: '100mm', outerDiameter: '110mm' });
 const customPort = { internalDiameter: new Quantity('100mm'), details: { rows: Array.from({ length: 100 }, (_, i) => ({ id: i })) } };
 const pipe = new Pipe('110mm', '5mm');
+const curvePoints = Array.from({ length: 100 }, (_, i) => [i / 99, 100 - i]);
+const pumpCurve = { definition: { kind: 'interpolation', method: 'linear', points: curvePoints }, flowScale: '1m3/s', headScale: '1m' };
+const valveCharacteristic = { kind: 'k', definition: pumpCurve.definition, referencePort: 'inlet' };
 const cases = [
+	['catalogue pipe / ASME', iterations, () => createPipeFromCatalogue('4in', { method: 'ASME_B36_10_Pipe', schedule: 40 })],
+	['pump / 100-point curve', iterations, () => new Pump({ inlet: port, curve: pumpCurve })],
+	['valve / 100-point curve', iterations, () => new Valve({ inlet: port, valveType: 'gate', characteristic: valveCharacteristic })],
 	['shared built-in port / elbow', iterations, () => new Elbow({ port })],
 	['shared custom port / tee', iterations, () => new Tee({ run: customPort })],
 	['shared pipe / adapter', iterations, () => new PipeComponent(pipe)],
@@ -55,3 +62,6 @@ for(const [name, count, run] of cases)
 
 	console.log(JSON.stringify({ name, count, msPerOperation: median(times), heapGrowthBytesPerOperation: median(transient), retainedBytesPerOperation: median(retained) }));
 }
+
+// Exercise model resolution and complete physical networks with the same workload controls.
+await import('./hydraulic-assembly.mjs');

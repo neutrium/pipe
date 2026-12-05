@@ -1,0 +1,16 @@
+export { threeKCatalogue } from './three-k.js';
+export { twoKCatalogue } from './two-k.js';
+export { equivalentLengthCatalogue, unavailableEquivalentLengths } from './equivalent-length.js';
+export { fixedKCatalogue } from './fixed-k.js';
+export { areaChangeCatalogue } from './area-change.js';
+export { lossSources } from './sources.js';
+export { fittingCatalogue, getFitting, getAreaChange, findFittings } from './lookup.js';
+export type { FittingSearch } from './lookup.js';
+export type { CatalogueEntry, LossSource, FittingCategory } from '../losses/types.js';
+export { createComponentFromCatalogue } from './createComponentFromCatalogue.js';
+export type { CatalogueComponentOptions } from './createComponentFromCatalogue.js';
+export { createPipeFromCatalogue } from './createPipeFromCatalogue.js';
+export type { CataloguePipeOptions, CataloguePipe } from './createPipeFromCatalogue.js';
+export { Catalogue } from './core.js';
+export type { CatalogueOptions, CatalogueDefaults, PipeCatalogueProvider, ComponentCatalogueProvider, PipeCatalogueSelection, ComponentCatalogueSelection } from './core.js';
+export { builtInCatalogue } from './built-in.js';

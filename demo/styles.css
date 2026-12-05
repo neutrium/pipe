@@ -561,3 +561,40 @@ dl { margin: 1rem; } dt { font-size: .78rem; color: var(--muted); margin-top: 1r
 .metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
 .metric { background: var(--accent-soft); padding: 1rem; border-radius: .5rem; } .metric span { display: block; color: var(--muted); font-size: .75rem; } .metric strong { display: block; margin-top: .45rem; font-size: 1.15rem; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .pipe-fields, .geometry { grid-template-columns: 1fr; } .metrics { grid-template-columns: 1fr; } dl { margin-top: 0; } }
+
+.assembly-panel { margin-top: 1.5rem; padding: 0 1rem 1rem; }
+.assembly-panel > .intro-copy { max-width: 75ch; margin-bottom: 1.5rem; }
+.assembly-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; }
+.assembly-panel h3 { font-size: .85rem; margin-top: 1.5rem; }
+.assembly-panel pre { overflow: auto; max-height: 28rem; padding: 1rem; background: var(--code-surface); color: #e1e9f5; border-radius: .5rem; font-size: .76rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.assembly-panel details { margin-top: 1rem; }
+.assembly-panel summary { cursor: pointer; font-size: .85rem; color: var(--accent-strong); }
+.inline-components { padding-left: 1.5rem; }
+.inline-components li { margin: .75rem 0; font-size: .85rem; }
+.inline-components .copy-button { margin: .4rem .3rem 0 0; }
+.network-diagram { display: grid; justify-items: center; gap: .4rem; padding: 1rem; background: var(--accent-soft); border: 1px solid var(--line); border-radius: .5rem; }
+.diagram-item { display: grid; justify-items: center; align-content: start; width: 100px; color: var(--accent-strong); }
+.diagram-item svg { width: 80px; height: 56px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.diagram-item .symbol-fill { fill: currentColor; }
+.diagram-item .symbol-paper { fill: var(--accent-soft); }
+.diagram-label { color: var(--ink); text-align: center; font-size: .74rem; line-height: 1.4; overflow-wrap: anywhere; }
+.diagram-arrow { color: var(--muted); font-size: 1.1rem; }
+.diagram-group { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: .65rem; width: 100%; padding: .65rem; border: 1px solid var(--line-strong); border-radius: .5rem; background: var(--surface); }
+.diagram-group.is-active { border-color: var(--accent); }
+.diagram-link { display: flex; align-items: flex-start; gap: .65rem; }
+.diagram-group .diagram-arrow { margin-top: 1rem; }
+.equipment-editor { margin: 1rem 0; border: 1px solid var(--line); border-radius: .5rem; padding: .85rem; }
+.equipment-editor h3 { margin: 0; }
+
+@media (max-width: 900px) { .assembly-grid { grid-template-columns: 1fr; } }
+
+#results details { margin-top: 1rem; font-size: .85rem; }
+#results pre { overflow: auto; background: var(--accent-soft); padding: 1rem; font-size: .75rem; }
+
+a.preset-chip { text-decoration: none; }
+.assembly-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.diagram-item[aria-pressed="true"] { background: var(--accent-soft); outline: 1px solid var(--accent); }
+
+button.diagram-item { appearance: none; border: 0; padding: 0; background: transparent; font: inherit; border-radius: .3rem; }
+button.diagram-item:hover { background: var(--accent-soft); }
+button.diagram-item:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }

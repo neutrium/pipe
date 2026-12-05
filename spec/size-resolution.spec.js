@@ -1,3 +1,4 @@
+import { errorFrom } from './helpers/error-from.js';
 import { describe, expect, it } from 'vitest';
 import { Quantity } from '@neutrium/quantity';
 import {
@@ -29,8 +30,9 @@ describe('Numeric schedules', () => {
 	});
 	it.each([NaN, Infinity, -Infinity, null, {}, true, '', ' '])('rejects malformed schedule %s consistently', schedule => {
 		for(const action of [() => new ASME('100mm', schedule), () => ASME.fromDN(100, schedule), () => ASME.fromNPS(4, schedule), () => ASME.find({ schedule }), () => ASME.availableSizes('DN', schedule)]) {
-			expect(action).toThrow(typeof schedule === 'number' ? PipeRangeError : PipeTypeError);
-			expect(action).toThrow(expect.objectContaining({ code: 'INVALID_SCHEDULE' }));
+			const error = errorFrom(action);
+			expect(error).toBeInstanceOf(typeof schedule === 'number' ? PipeRangeError : PipeTypeError);
+			expect(error).toMatchObject({ code: 'INVALID_SCHEDULE' });
 		}
 	});
 	it.each(['STD', 'XS', 'XXS', '40S'])('retains named schedule %s', schedule => {
@@ -62,8 +64,9 @@ describe.each([
 	});
 
 	it.each([NaN, Infinity, -Infinity, 0, -1])('rejects malformed numeric query %s', value => {
-		expect(() => discover(value)).toThrow(PipeRangeError);
-		expect(() => discover(value)).toThrow(expect.objectContaining({ code: 'INVALID_SIZE' }));
+		const error = errorFrom(() => discover(value));
+		expect(error).toBeInstanceOf(PipeRangeError);
+		expect(error).toMatchObject({ code: 'INVALID_SIZE' });
 	});
 
 	it.each(['22', null, {}, true])('does not coerce numeric query %s', value => {
@@ -102,15 +105,21 @@ describe.each([
 	['gauge', 'INVALID_GAUGE', value => new BWG('1in', value), value => BWG.find({ outerDiameter: '1in', gauge: value })],
 ])('%s identifiers', (name, code, construct, find, discover) => {
 	it.each([10, 40, null, {}, true, '', ' '])('rejects malformed identifier %s consistently', value => {
-		for(const action of [construct, find, discover].filter(Boolean)) {
-			expect(() => action(value)).toThrow(PipeTypeError);
-			expect(() => action(value)).toThrow(expect.objectContaining({ code, value }));
+		for(const action of [construct, find, discover].filter(Boolean))
+		{
+			const error = errorFrom(() => action(value));
+			expect(error).toBeInstanceOf(PipeTypeError);
+			expect(error).toMatchObject({ code, value });
 		}
 	});
 	it('distinguishes unsupported selections from malformed identifiers', () => {
 		expect(() => construct('missing')).toThrow(expect.objectContaining({ code }));
 		expect(find('missing')).toEqual([]);
-		if(discover) expect(discover('missing')).toEqual([]);
+
+		if(discover)
+		{
+			expect(discover('missing')).toEqual([]);
+		}
 	});
 });
 

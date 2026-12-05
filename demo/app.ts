@@ -1,3 +1,4 @@
+import { updateAssembly } from './assembly-ui.js';
 import { Pipe, ASME_B36_10_Pipe as Steel, ASTM_B88_Tube as Copper, ASTM_B88M_Tube as Metric, ISO_11922_Pipe as PE, BWG_Tube as BWG, isPipeError } from '../src/index.js';
 import type { ASTMB88Type, ASTMB88MType, PECompound, PressureRating, BWGGauge, NominalSizingSystem } from '../src/index.js';
 
@@ -100,17 +101,20 @@ function render()
 		const format = (quantity: typeof pipe.outerDiameter, target: string, label = target) => `${quantity.to(target).scalar.toSD(7).toString()} ${label}`;
 		const area = `${unit}^2`;
 		const dimensions = [ ['Outer diameter', format(pipe.outerDiameter, unit)], ['Internal diameter', format(pipe.internalDiameter, unit)], ['Wall thickness', format(pipe.wallThickness, unit)] ];
-		const metrics = [ ['Bore area', format(pipe.internalCrossSectionalArea, area, `${unit}²`)], ['Material area', format(pipe.materialCrossSectionalArea, area, `${unit}²`)], ['Internal volume', format(pipe.internalVolume(length), unit === 'mm' ? 'L' : 'in^3', unit === 'mm' ? 'L' : 'in³')], ['Dry material mass', format(pipe.mass(length, density), unit === 'mm' ? 'kg' : 'lb')] ];
+		const metrics = [ ['Enclosed outer area', format(pipe.externalCrossSectionalArea, area, `${unit}²`)], ['Material volume', format(pipe.materialVolume(length), unit === 'mm' ? 'L' : 'in^3', unit === 'mm' ? 'L' : 'in³')], ['Internal surface area', format(pipe.internalSurfaceArea(length), unit === 'mm' ? 'm^2' : 'ft^2', unit === 'mm' ? 'm²' : 'ft²')], ['External surface area', format(pipe.externalSurfaceArea(length), unit === 'mm' ? 'm^2' : 'ft^2', unit === 'mm' ? 'm²' : 'ft²')], ['Bore area', format(pipe.internalCrossSectionalArea, area, `${unit}²`)], ['Material area', format(pipe.materialCrossSectionalArea, area, `${unit}²`)], ['Internal volume', format(pipe.internalVolume(length), unit === 'mm' ? 'L' : 'in^3', unit === 'mm' ? 'L' : 'in³')], ['Dry material mass', format(pipe.mass(length, density), unit === 'mm' ? 'kg' : 'lb')] ];
 		element('dimensions').replaceChildren(...dimensions.flatMap(([label, value]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = label!; dd.textContent = value!; return [dt, dd]; }));
 		element('metrics').replaceChildren(...metrics.map(([label, value]) => { const card = document.createElement('div'); card.className = 'metric'; const title = document.createElement('span'), result = document.createElement('strong'); title.textContent = label!; result.textContent = value!; card.append(title, result); return card; }));
 		element('bore').setAttribute('r', String(112 * pipe.internalDiameter.div(pipe.outerDiameter).scalar.toNumber()));
+		element('raw-output').textContent = JSON.stringify(pipe.raw(unit), null, 2);
 		element('diameter-caption').textContent = `OD ${dimensions[0]![1]}`;
-		element('code-output').textContent = `import { ${className} } from '@neutrium/pipe';\n\nconst pipe = ${expression};\n\n// Numeric geometry in ${unit}\nconst geometry = pipe.raw(${quote(unit)});\n\n// Unit-aware segment calculations\nconst volume = pipe.internalVolume(${quote(length)});\nconst mass = pipe.mass(\n  ${quote(length)},\n  ${quote(density)}\n);\n\nconsole.log(geometry);\nconsole.log(volume.to(${quote(unit === 'mm' ? 'L' : 'in^3')}));\nconsole.log(mass.to(${quote(unit === 'mm' ? 'kg' : 'lb')}));`;
+		element('code-output').textContent = `import { ${className} } from '@neutrium/pipe';\n\nconst pipe = ${expression};\n\n// Numeric geometry in ${unit}\nconst geometry = pipe.raw(${quote(unit)});\n\n// Unit-aware segment calculations\nconst innerSurface = pipe.internalSurfaceArea(${quote(length)});\nconst outerSurface = pipe.externalSurfaceArea(${quote(length)});\nconst materialVolume = pipe.materialVolume(${quote(length)});\nconst volume = pipe.internalVolume(${quote(length)});\nconst mass = pipe.mass(\n  ${quote(length)},\n  ${quote(density)}\n);\n\nconsole.log(geometry);\nconsole.log(volume.to(${quote(unit === 'mm' ? 'L' : 'in^3')}));\nconsole.log(mass.to(${quote(unit === 'mm' ? 'kg' : 'lb')}));`;
+		updateAssembly({ pipe, expression, className, length });
 		error.hidden = true; element('results').hidden = false; (element('copy-code') as HTMLButtonElement).disabled = false;
 	}
 	catch (cause)
 	{
-		error.textContent = isPipeError(cause) ? `${cause.field}: ${cause.message}` : cause instanceof Error ? cause.message : String(cause);
+		error.textContent = isPipeError(cause) ? `${cause.code} · ${cause.field}: ${cause.message}${cause.allowedValues.length ? ` · Allowed: ${cause.allowedValues.join(', ')}` : ''}` : cause instanceof Error ? cause.message : String(cause);
+		updateAssembly(undefined);
 		error.hidden = false; element('results').hidden = true; element('code-output').textContent = '// Correct the input to generate an example.'; (element('copy-code') as HTMLButtonElement).disabled = true;
 	}
 }

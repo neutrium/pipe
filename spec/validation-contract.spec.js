@@ -1,3 +1,4 @@
+import { errorFrom } from './helpers/error-from.js';
 import { describe, expect, it } from 'vitest';
 import { Quantity } from '@neutrium/quantity';
 import {
@@ -12,10 +13,6 @@ const small = new Port({ internalDiameter: '10mm' });
 const pipe = new Pipe('20mm', '1mm');
 const malformedObjects = [null, [], 1, 'options', true, new Date(0), new Map()];
 
-function errorFrom(action) {
-	try { action(); } catch(error) { return error; }
-	throw new Error('Expected validation to fail');
-}
 
 describe.each([
 	['Component', 'custom', value => new Component({ kind: 'custom', ports: { custom: value } })],
@@ -81,9 +78,11 @@ describe.each([
 
 describe('Required objects and metadata', () => {
 	it.each([undefined, ...malformedObjects])('rejects malformed definitions %s', value => {
-		for(const create of [() => Port.fromPipe(value), () => new PipeComponent(value)]) {
-			expect(create).toThrow(PipeTypeError);
-			expect(create).toThrow(expect.objectContaining({ field: 'pipe', code: 'INVALID_INPUT' }));
+		for(const create of [() => Port.fromPipe(value), () => new PipeComponent(value)])
+		{
+			const error = errorFrom(create);
+			expect(error).toBeInstanceOf(PipeTypeError);
+			expect(error).toMatchObject({ field: 'pipe', code: 'INVALID_INPUT' });
 		}
 	});
 	it.each(malformedObjects)('rejects malformed metadata %s', metadata => {
@@ -133,8 +132,9 @@ it.each([null, undefined, 20, true, {}, ['20mm']])('rejects unsupported dimensio
 		() => new Port({ internalDiameter: value }), () => positiveLength(value),
 		() => densityQuantity(value),
 	]) {
-		expect(action).toThrow(PipeTypeError);
-		expect(action).toThrow(expect.objectContaining({ code: 'INVALID_INPUT', value }));
+		const error = errorFrom(action);
+		expect(error).toBeInstanceOf(PipeTypeError);
+		expect(error).toMatchObject({ code: 'INVALID_INPUT', value });
 	}
 });
 

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { errorFrom } from './helpers/error-from.js';
 import { Quantity } from '@neutrium/quantity';
 import { Pipe, ASME_B36_10_Pipe, PipeComponent as RootPipeComponent, isPipeError } from '@neutrium/pipe';
 import { PipeComponent } from '@neutrium/pipe/pipes';
@@ -104,10 +105,9 @@ describe('Public extension validation helpers', () => {
 
 	it('distinguishes positive lengths from non-negative lengths and retains parser causes', () => {
 		expect(() => positiveLength('0m')).toThrow(expect.objectContaining({ code: 'INVALID_LENGTH', field: 'length' }));
-		try { positiveLength('not a unit'); } catch(error) {
-			expect(isPipeError(error)).toBe(true);
-			expect(error.cause).toBeInstanceOf(Error);
-		}
+		const error = errorFrom(() => positiveLength('not a unit'));
+		expect(isPipeError(error)).toBe(true);
+		expect(error.cause).toBeInstanceOf(Error);
 	});
 
 	it.each([0, -3.5, 1e-12, Number.MAX_VALUE])('accepts finite scalar %s without coercion', value => {

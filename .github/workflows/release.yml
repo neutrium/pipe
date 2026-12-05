@@ -35,23 +35,15 @@ jobs:
         with:
           ref: ${{ github.ref }}
 
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 24.x
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
-
-      - name: Install npm with trusted publishing support
-        run: npm install --global npm@11.17.0
-
-      - name: Check trusted-publishing prerequisites
-        shell: bash
-        run: |
-          node --version
-          npm_version="$(npm --version)"
-          echo "npm $npm_version"
-          node -e "const [major, minor, patch] = process.argv[1].split('.').map(Number); if (major < 11 || (major === 11 && (minor < 5 || (minor === 5 && patch < 1)))) { console.error('npm 11.5.1 or newer is required for trusted publishing'); process.exit(1); }" "$npm_version"
 
       - name: Validate release metadata
         id: package
@@ -96,7 +88,7 @@ jobs:
         env:
           NPM_DIST_TAG: ${{ steps.package.outputs.dist_tag }}
           PACKAGE_ARCHIVE: ${{ runner.temp }}/verified-package/pipe-package.tgz
-        run: npm publish "$PACKAGE_ARCHIVE" --access public --ignore-scripts --tag "${NPM_DIST_TAG}"
+        run: pnpm publish "$PACKAGE_ARCHIVE" --access public --ignore-scripts --no-git-checks --tag "${NPM_DIST_TAG}"
 
   github-release:
     name: Create GitHub release

@@ -1,3 +1,13 @@
+import { equipmentOptions } from '../internal/equipment-options.js';
+import { validatedComponents } from '../internal/component-cache.js';
+import { verifiedPorts } from '../internal/portCache.js';
+import type { ExclusiveOptions } from '../internal/option-types.js';
+import { validateOptions } from '../internal/options.js';
+import { normalizePerformance } from '../internal/performance.js';
+import type { EquipmentPerformance, EquipmentPerformanceInput } from '../internal/performance.js';
+import type { HydraulicCharacteristics, HydraulicCharacteristicsInput, HydraulicModelSet, HydraulicModelSetInput } from '../losses/types.js';
+import { normalizeHydraulicModels } from '../losses/resolve.js';
+import { prepareHydraulics } from '../losses/prepare.js';
 import type { DeepReadonly } from '../readonly.js';
 import type { Quantity } from '@neutrium/quantity';
 import { lockProperties, freezeDefinition, snapshotMetadata } from '../internal/readonly.js';
@@ -32,16 +42,24 @@ export interface ComponentDefinition<P extends NamedPorts<P> = PortMap>
 	readonly kind: string;
 	readonly ports: DeepReadonly<P>;
 	readonly metadata?: ComponentMetadata;
+	readonly hydraulics?: HydraulicCharacteristics;
+	readonly hydraulicModels?: HydraulicModelSet;
+	readonly performance?: EquipmentPerformance;
 }
 
-export interface ComponentOptions<P extends NamedPorts<P> = PortMap>
+export type ComponentOptions<P extends NamedPorts<P> = PortMap> =
 {
 	kind: string;
 	/** Own string keys name ports; symbols are rejected. Mapping is copied and definitions are frozen in place. */
 	ports: P;
 	/** Recursively copied and frozen without freezing the caller's metadata. */
 	metadata?: ComponentMetadata;
-}
+
+} & ExclusiveOptions<{
+	hydraulics: HydraulicCharacteristicsInput;
+	hydraulicModels: HydraulicModelSetInput;
+	performance: EquipmentPerformanceInput;
+}>;
 
 /** Reusable physical definition, independent of network placement and operating state. */
 export class Component<P extends NamedPorts<P> = PortMap> implements ComponentDefinition<P>
@@ -49,11 +67,14 @@ export class Component<P extends NamedPorts<P> = PortMap> implements ComponentDe
 	readonly kind: string;
 	readonly ports: DeepReadonly<P>;
 	readonly metadata?: ComponentMetadata;
+	readonly hydraulics?: HydraulicCharacteristics;
+	readonly hydraulicModels?: HydraulicModelSet;
+	readonly performance?: EquipmentPerformance;
 
 	constructor(options: ComponentOptions<P>)
 	{
-		validateObject(options);
-		const { kind, ports: inputPorts, metadata } = options;
+		validateOptions(options, ['kind', 'ports', 'metadata', 'hydraulics', 'hydraulicModels', 'performance']);
+		const { kind, ports: inputPorts, metadata, hydraulics, hydraulicModels, performance } = options;
 
 		if(metadata !== undefined)
 		{
@@ -103,16 +124,29 @@ export class Component<P extends NamedPorts<P> = PortMap> implements ComponentDe
 			validated.set(port, validatePortDefinition(port, 'ports.' + name));
 		}
 
+		equipmentOptions(options);
+		const checkedPorts = Object.fromEntries(Object.entries<PortDefinition>(ports).map(([name, port]) => [name, validated.get(port)!]));
+		this.hydraulics = hydraulics === undefined ? undefined : prepareHydraulics(hydraulics, checkedPorts);
+		this.hydraulicModels = hydraulicModels === undefined ? undefined : normalizeHydraulicModels(hydraulicModels, checkedPorts);
+		this.performance = performance === undefined ? undefined : normalizePerformance(performance, checkedPorts);
 		this.kind = kind;
 		this.metadata = metadata === undefined ? undefined : snapshotMetadata(metadata);
 		this.ports = freezeDefinition(ports, 'ports');
 
+		let stablePorts = true;
+
 		for(const [port, checked] of validated)
 		{
 			rememberFrozenPort(port, checked);
+			stablePorts &&= verifiedPorts.has(port);
 		}
 
-		lockProperties(this, ["kind", "ports", "metadata"]);
+		lockProperties(this, ["kind", "ports", "metadata", "hydraulics", "hydraulicModels", "performance"]);
+
+		if (stablePorts)
+		{
+			validatedComponents.add(this);
+		}
 		// Do not freeze this instance: subclasses must be able to add their fields.
 	}
 }

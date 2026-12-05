@@ -3,7 +3,7 @@ import type { Quantity } from '@neutrium/quantity';
 /**
  * Structural geometry contract for a uniform circular pipe cross-section.
  * Implementations must supply finite, positive, mutually consistent dimensions and areas.
- * Length, roughness, placement and operating state belong to the application.
+ * Length, optional roughness and placement belong to PipeSegment; operating state belongs to the application.
  */
 export interface PipeDefinition
 {

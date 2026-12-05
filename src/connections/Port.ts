@@ -1,9 +1,8 @@
 import { lockProperties } from '../internal/readonly.js';
 import { verifiedPorts } from '../internal/portCache.js';
-import { validateObject, validateNumber, validateString, validateQuantity } from '../internal/validation.js';
+import { validateObject, validateQuantity } from '../internal/validation.js';
 import type { Quantity } from '@neutrium/quantity';
-import { lengthQuantity } from '../validation.js';
-import { PipeError, PipeRangeError, PipeTypeError } from '../errors.js';
+import { normalizePortData } from '../internal/port-data.js';
 import type { NominalSize } from '../nominalSize.js';
 export type { NominalSize } from '../nominalSize.js';
 
@@ -40,66 +39,19 @@ export class Port implements PortDefinition
 
 	constructor(options: PortOptions)
 	{
-		validateObject(options);
+		const checked = normalizePortData(options);
+		this.internalDiameter = checked.internalDiameter;
 
-		// Read each input once, then validate the exact values retained by this port.
-		if('diameter' in options)
+		if (checked.outerDiameter !== undefined)
 		{
-			throw new PipeTypeError("The diameter option has been removed; use internalDiameter", {
-				code: "INVALID_PORT", field: "diameter", value: options.diameter,
-			});
+			this.outerDiameter = checked.outerDiameter;
 		}
 
-		const { internalDiameter, outerDiameter, connection, nominalSize } = options;
-		this.internalDiameter = lengthQuantity(internalDiameter, "internalDiameter", "Port internal diameter");
+		this.connection = checked.connection;
 
-		if(outerDiameter !== undefined)
+		if (checked.nominalSize !== undefined)
 		{
-			this.outerDiameter = lengthQuantity(outerDiameter, "outerDiameter", "Port outer diameter");
-
-			if(this.outerDiameter.lt(this.internalDiameter))
-			{
-				throw new PipeRangeError("Port outer diameter must not be less than its flow diameter", {
-					code: "INVALID_PORT", field: "outerDiameter", value: outerDiameter,
-				});
-			}
-		}
-
-		if(connection !== undefined && (typeof connection !== "string" || !connection.trim()))
-		{
-			throw new PipeTypeError("Port connection must be a non-empty string", {
-				code: "INVALID_PORT", field: "connection", value: connection,
-			});
-		}
-
-		this.connection = connection;
-
-		if(nominalSize !== undefined)
-		{
-			const nominal = nominalSize;
-			validateObject(nominal, "nominalSize", "INVALID_PORT");
-			const { system, value: nominalValue } = nominal;
-			validateString(system, "nominalSize.system", "INVALID_PORT");
-			const systems = ["DN", "NPS", "ASTM_B88", "ASTM_B88M"];
-
-			if(!systems.includes(system))
-			{
-				throw new PipeError("Unsupported nominal sizing system", {
-					code: "INVALID_PORT", field: "nominalSize.system", value: system, allowedValues: systems,
-				});
-			}
-
-			validateNumber(nominalValue, "nominalSize.value", "INVALID_PORT");
-
-			if(nominalValue <= 0)
-			{
-				throw new PipeRangeError(
-					"Nominal size must be positive",
-					{ code: "INVALID_PORT", field: "nominalSize.value", value: nominalValue }
-				);
-			}
-
-			this.nominalSize = Object.freeze({ system, value: nominalValue });
+			this.nominalSize = checked.nominalSize;
 		}
 
 		lockProperties(this, ["internalDiameter", "outerDiameter", "connection", "nominalSize"]);
@@ -112,8 +64,8 @@ export class Port implements PortDefinition
 		}
 	}
 
-	/** Use actual pipe dimensions; nominal designations must be supplied explicitly. */
-	static fromPipe(pipe: Pick<PortDefinition, "internalDiameter" | "outerDiameter">, options: Omit<PortDetails, "outerDiameter"> = {}): Port
+	/** Use actual dimensions and preserve a pipe nominal designation when available. */
+	static fromPipe(pipe: Pick<PortDefinition, "internalDiameter" | "outerDiameter" | "nominalSize">, options: Omit<PortDetails, "outerDiameter"> = {}): Port
 	{
 		validateObject(options);
 		validateObject(pipe, "pipe");
@@ -125,6 +77,10 @@ export class Port implements PortDefinition
 			validateQuantity(outerDiameter, "outerDiameter");
 		}
 
-		return new Port({ ...options, internalDiameter, outerDiameter });
+		return new Port({
+			...options,
+			nominalSize: options.nominalSize === undefined ? pipe.nominalSize : options.nominalSize,
+			internalDiameter, outerDiameter
+		});
 	}
 }

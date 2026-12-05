@@ -1,3 +1,4 @@
+import { errorFrom } from './helpers/error-from.js';
 import { describe, expect, it } from 'vitest';
 import {
 	Pipe, ASME_B36_10_Pipe as ASME, ASTM_B88_Tube as B88,
@@ -5,12 +6,6 @@ import {
 	PipeError, PipeTypeError, PipeRangeError, isPipeError,
 } from '../dist/index.js';
 
-function caught(action)
-{
-	try { action(); }
-	catch(error) { return error; }
-	throw new Error("Expected the action to throw");
-}
 
 describe("Structured selection errors", function() {
 	it.each([
@@ -27,7 +22,7 @@ describe("Structured selection errors", function() {
 		[() => new ISO("90mm", "4"), "INVALID_PRESSURE_RATING", "pressureRating", "4", "10"],
 		[() => new BWG("1in", "100"), "INVALID_GAUGE", "gauge", "100", "16"],
 	])('reports code %s and context', function(action, code, field, value, alternative) {
-		const error = caught(action);
+		const error = errorFrom(action);
 		expect(error).toBeInstanceOf(PipeError);
 		expect(error).toBeInstanceOf(Error);
 		expect(isPipeError(error)).toBe(true);
@@ -38,12 +33,12 @@ describe("Structured selection errors", function() {
 	});
 
 	it('reports valid alternatives for the specific size', function() {
-		expect(caught(() => new B88("0.25in", "M")).allowedValues).toEqual(["K", "L"]);
-		expect(caught(() => new ASME("1050mm", "40")).allowedValues).toEqual([]);
+		expect(errorFrom(() => new B88("0.25in", "M")).allowedValues).toEqual(["K", "L"]);
+		expect(errorFrom(() => new ASME("1050mm", "40")).allowedValues).toEqual([]);
 	});
 
 	it('handles an unsupported ISO table combination with a useful error', function() {
-		const error = caught(() => new ISO("2000mm", "25"));
+		const error = errorFrom(() => new ISO("2000mm", "25"));
 		expect(error).toMatchObject({ code: "INVALID_PRESSURE_RATING", field: "pressureRating", value: "25" });
 		expect(error.allowedValues).toEqual(["4", "6.3", "8", "10"]);
 	});
@@ -57,7 +52,7 @@ describe("Structured selection errors", function() {
 			() => new ISO("200mm", "10", value),
 			() => new BWG("1in", value),
 		]) {
-			expect(caught(action)).toBeInstanceOf(PipeError);
+			expect(errorFrom(action)).toBeInstanceOf(PipeError);
 		}
 	});
 });
@@ -74,7 +69,7 @@ describe("Structured dimension errors", function() {
 		[() => ASME.availableSizes("mm"), PipeError, Error, "INVALID_SIZING_SYSTEM", "sizingSystem", "mm"],
 		[() => new Pipe("10mm", "1mm").raw("kg"), PipeTypeError, TypeError, "INVALID_DIMENSION", "unit", "kg"],
 	])('retains built-in error compatibility and context', function(action, Class, Base, code, field, value) {
-		const error = caught(action);
+		const error = errorFrom(action);
 		expect(error).toBeInstanceOf(Class);
 		expect(error).toBeInstanceOf(Base);
 		expect(isPipeError(error)).toBe(true);
@@ -90,7 +85,7 @@ describe("Structured dimension errors", function() {
 		() => new BWG("not a length", "16"),
 		() => ASME.find({ minimumInternalDiameter: "not a length" }),
 	])('preserves the parser error as the cause', function(action) {
-		const error = caught(action);
+		const error = errorFrom(action);
 		expect(error).toBeInstanceOf(PipeTypeError);
 		expect(error.code).toBe("INVALID_INPUT");
 		expect(error.value).toBe("not a length");

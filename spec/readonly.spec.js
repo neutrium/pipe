@@ -1,3 +1,4 @@
+import { errorFrom } from './helpers/error-from.js';
 import { describe, expect, it } from 'vitest';
 import { Quantity } from '@neutrium/quantity';
 import {
@@ -104,7 +105,7 @@ describe('Shared definition ownership', () => {
 		expect(() => { pipe.extra = true; }).toThrow(TypeError);
 	});
 
-	it.each([new Map(), new Set(), new Date(), new Uint8Array([1])])('rejects mutable opaque containers before freezing any shared input: %s', extra => {
+	it.each([new Map(), new Set(), new Date(0), new Uint8Array([1])])('rejects mutable opaque containers before freezing any shared input: %s', extra => {
 		const first = { internalDiameter: new Quantity('20mm') };
 		const second = { internalDiameter: new Quantity('20mm'), extra };
 		expect(() => new Component({ kind: 'custom', ports: { first, second } }))
@@ -127,10 +128,11 @@ describe('Metadata snapshots', () => {
 		const metadata = new Quantity('2m');
 		const inlet = { internalDiameter: new Quantity('20mm'), details: { model: 'P1' } };
 		const pipe = new Pipe('25mm', '2mm');
-		expect(() => create(metadata, inlet, pipe)).toThrow(PipeTypeError);
-		expect(() => create(metadata, inlet, pipe)).toThrow(expect.objectContaining({
+		const error = errorFrom(() => create(metadata, inlet, pipe));
+		expect(error).toBeInstanceOf(PipeTypeError);
+		expect(error).toMatchObject({
 			code: 'INVALID_COMPONENT', field: 'metadata', value: metadata,
-		}));
+		});
 		expect(Object.isFrozen(inlet)).toBe(false);
 		expect(Object.isFrozen(inlet.details)).toBe(false);
 		expect(Object.isFrozen(pipe)).toBe(false);
@@ -191,7 +193,7 @@ describe('Metadata snapshots', () => {
 		expect(component.metadata.dimension.to('m').scalar.toNumber()).toBe(0.01);
 	});
 
-	it.each([new Date(), new Map(), new Set(), new Uint8Array([1]), () => 1, { get value() { return 1; } }])('rejects metadata which cannot be snapshotted as immutable data: %s', nested => {
+	it.each([new Date(0), new Map(), new Set(), new Uint8Array([1]), () => 1, { get value() { return 1; } }])('rejects metadata which cannot be snapshotted as immutable data: %s', nested => {
 		expect(() => new Component({ kind: 'custom', ports: { inlet: port }, metadata: { nested } }))
 			.toThrow(PipeTypeError);
 	});

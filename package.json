@@ -1,6 +1,6 @@
 {
 	"name": "@neutrium/pipe",
-	"version": "3.0.0",
+	"version": "4.0.0",
 	"description": "The pipe module of the Neutrium library",
 	"type": "module",
 	"sideEffects": false,
@@ -39,23 +39,115 @@
 			"types": "./dist/errors.d.ts",
 			"default": "./dist/errors.js"
 		},
-		"./package.json": "./package.json"
+		"./package.json": "./package.json",
+		"./losses": {
+			"types": "./dist/losses/index.d.ts",
+			"default": "./dist/losses/index.js"
+		},
+		"./catalogues": {
+			"types": "./dist/catalogues/index.d.ts",
+			"default": "./dist/catalogues/index.js"
+		},
+		"./catalogues/three-k": {
+			"types": "./dist/catalogues/three-k.d.ts",
+			"default": "./dist/catalogues/three-k.js"
+		},
+		"./catalogues/two-k": {
+			"types": "./dist/catalogues/two-k.d.ts",
+			"default": "./dist/catalogues/two-k.js"
+		},
+		"./catalogues/equivalent-length": {
+			"types": "./dist/catalogues/equivalent-length.d.ts",
+			"default": "./dist/catalogues/equivalent-length.js"
+		},
+		"./catalogues/fixed-k": {
+			"types": "./dist/catalogues/fixed-k.d.ts",
+			"default": "./dist/catalogues/fixed-k.js"
+		},
+		"./catalogues/area-change": {
+			"types": "./dist/catalogues/area-change.d.ts",
+			"default": "./dist/catalogues/area-change.js"
+		},
+		"./segments": {
+			"types": "./dist/segments.d.ts",
+			"default": "./dist/segments.js"
+		},
+		"./geometry": {
+			"types": "./dist/geometry.d.ts",
+			"default": "./dist/geometry.js"
+		},
+		"./network": {
+			"types": "./dist/network/index.d.ts",
+			"default": "./dist/network/index.js"
+		},
+		"./catalogues/core": {
+			"types": "./dist/catalogues/core.d.ts",
+			"default": "./dist/catalogues/core.js"
+		},
+		"./catalogues/built-in": {
+			"types": "./dist/catalogues/built-in.d.ts",
+			"default": "./dist/catalogues/built-in.js"
+		},
+		"./catalogues/providers/asme": {
+			"types": "./dist/catalogues/providers/asme.d.ts",
+			"default": "./dist/catalogues/providers/asme.js"
+		},
+		"./catalogues/providers/astm-b88": {
+			"types": "./dist/catalogues/providers/astm-b88.d.ts",
+			"default": "./dist/catalogues/providers/astm-b88.js"
+		},
+		"./catalogues/providers/astm-b88m": {
+			"types": "./dist/catalogues/providers/astm-b88m.d.ts",
+			"default": "./dist/catalogues/providers/astm-b88m.js"
+		},
+		"./catalogues/providers/iso-11922": {
+			"types": "./dist/catalogues/providers/iso-11922.d.ts",
+			"default": "./dist/catalogues/providers/iso-11922.js"
+		},
+		"./catalogues/providers/bwg": {
+			"types": "./dist/catalogues/providers/bwg.d.ts",
+			"default": "./dist/catalogues/providers/bwg.js"
+		},
+		"./catalogues/providers/fixed-k": {
+			"types": "./dist/catalogues/providers/fixed-k.d.ts",
+			"default": "./dist/catalogues/providers/fixed-k.js"
+		},
+		"./catalogues/providers/two-k": {
+			"types": "./dist/catalogues/providers/two-k.d.ts",
+			"default": "./dist/catalogues/providers/two-k.js"
+		},
+		"./catalogues/providers/three-k": {
+			"types": "./dist/catalogues/providers/three-k.d.ts",
+			"default": "./dist/catalogues/providers/three-k.js"
+		},
+		"./catalogues/providers/equivalent-length": {
+			"types": "./dist/catalogues/providers/equivalent-length.d.ts",
+			"default": "./dist/catalogues/providers/equivalent-length.js"
+		},
+		"./pumps": {
+			"types": "./dist/pumps/index.d.ts",
+			"default": "./dist/pumps/index.js"
+		}
 	},
 	"engines": {
 		"node": ">=24.0.0"
 	},
 	"scripts": {
 		"clean": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist', { recursive: true, force: true });\"",
-		"docs:install": "npm ci --prefix tools/typedoc",
+		"docs:install": "pnpm --dir tools/typedoc install --frozen-lockfile",
 		"docs": "node tools/typedoc/node_modules/typedoc/bin/typedoc",
-		"docs:check": "npm run docs -- --emit none",
-		"build": "npm run clean && tsc",
-		"test": "npm run build && tsc -p tsconfig.type-tests.json && vitest run && node scripts/test-package.mjs",
-		"benchmark": "npm run build && node --expose-gc benchmarks/construction.mjs",
-		"prepack": "npm run build",
-		"prepublishOnly": "npm test",
+		"docs:check": "pnpm run docs --emit none",
+		"build": "pnpm run clean && tsc",
+		"test": "pnpm run build && pnpm run test:built",
+		"benchmark": "pnpm run build && node --expose-gc benchmarks/construction.mjs",
+		"prepack": "pnpm run build",
+		"prepublishOnly": "pnpm test",
 		"demo": "vite demo --host 127.0.0.1 --port 4173 --strictPort --base /demo/",
-		"docs:demo": "tsc -p demo/tsconfig.json && vite build demo --base ./ --outDir ../docs/demo --emptyOutDir"
+		"docs:demo": "tsc -p demo/tsconfig.json && vite build demo --base ./ --outDir ../docs/demo --emptyOutDir",
+		"test:built": "pnpm run test:types && pnpm run test:unit && node scripts/test-package.mjs",
+		"test:types": "tsc -p tsconfig.type-tests.json",
+		"test:unit": "vitest run",
+		"test:package": "pnpm run build && node scripts/test-package.mjs"
 	},
 	"repository": {
 		"type": "git",
@@ -74,7 +166,8 @@
 	"homepage": "https://neutrium.github.io/pipe/",
 	"dependencies": {
 		"@neutrium/decimal": "^2.3.0",
-		"@neutrium/quantity": "^6.0.0"
+		"@neutrium/math": "^2.3.0",
+		"@neutrium/quantity": "^7.1.0"
 	},
 	"devDependencies": {
 		"typescript": "^7.0.2",
@@ -92,5 +185,6 @@
 	"publishConfig": {
 		"access": "public",
 		"registry": "https://registry.npmjs.org/"
-	}
+	},
+	"packageManager": "pnpm@11.5.0"
 }
