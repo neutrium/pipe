@@ -34,6 +34,14 @@ const manifestPath = require.resolve('@neutrium/pipe/package.json');
 assert.equal(manifestPath, resolve(packageDirectory, 'package.json'));
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const features = { pipes, connections, components, fittings, valves, validation, errors, losses, segments, geometry, network, pumps };
+const directionPort = new connections.Port({ internalDiameter: '100mm' });
+const directionComponent = new components.Component({ kind: 'custom', ports: { inlet: directionPort, outlet: directionPort },
+    hydraulics: { name: 'Loss', referencePort: 'inlet', flowPath: ['inlet', 'outlet'], loss: { kind: 'fixedK', k: 2 } } });
+assert.equal(losses.resolveComponentHydraulics(directionComponent).direction, 'both');
+assert.equal(directionComponent.hydraulics.direction, undefined);
+assert.equal(root.resolveSegmentComponentOrientation, segments.resolveSegmentComponentOrientation);
+assert.equal(pipes.resolveSegmentComponentOrientation, segments.resolveSegmentComponentOrientation);
+assert.deepEqual(segments.resolveSegmentComponentOrientation({ orientation: 'reverse' }), { flowPath: ['outlet', 'inlet'] });
 assert.deepEqual(Object.keys(manifest.exports).sort(), ['.', './catalogues/core', './catalogues/built-in', './catalogues/providers/asme', './catalogues/providers/astm-b88', './catalogues/providers/astm-b88m', './catalogues/providers/iso-11922', './catalogues/providers/bwg', './catalogues/providers/fixed-k', './catalogues/providers/two-k', './catalogues/providers/three-k', './catalogues/providers/equivalent-length', './package.json', './catalogues', './catalogues/three-k', './catalogues/two-k', './catalogues/fixed-k', './catalogues/equivalent-length', './catalogues/area-change', ...Object.keys(features).map(name => './' + name)].sort());
 
 for(const [subpath, entry] of Object.entries(manifest.exports))
@@ -171,7 +179,8 @@ assert.ok(Object.isFrozen(characterised.hydraulics.source));
 const catalogueValve = createComponentFromCatalogue('valve-gate', { pipe: nominalPort, method: 'threeK' });
 assert.ok(catalogueValve instanceof valves.Valve);
 assert.equal(catalogueValve.valveType, 'gate');
-assert.equal(losses.resolveComponentHydraulics(catalogueValve), catalogueValve.hydraulics);
+assert.equal(losses.resolveComponentHydraulics(catalogueValve).loss, catalogueValve.hydraulics.loss);
+assert.equal(losses.resolveComponentHydraulics(catalogueValve).direction, 'both');
 assert.throws(() => createComponentFromCatalogue('valve-globe', { pipe: nominalPort, method: 'twoK', boreDiameter: '70mm' }), { field: 'boreDiameter' });
 const cataloguePlacement = segment.addCatalogue('elbow-45-r1', { method: 'fixedK' });
 assert.equal(cataloguePlacement.definition.angle, 45);

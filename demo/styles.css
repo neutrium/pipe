@@ -589,7 +589,7 @@ dl { margin: 1rem; } dt { font-size: .78rem; color: var(--muted); margin-top: 1r
 @media (max-width: 900px) { .assembly-grid { grid-template-columns: 1fr; } }
 
 #results details { margin-top: 1rem; font-size: .85rem; }
-#results pre { overflow: auto; background: var(--accent-soft); padding: 1rem; font-size: .75rem; }
+#results pre { overflow: auto; background: var(--accent-soft); color: var(--ink); padding: 1rem; font-size: .75rem; }
 
 a.preset-chip { text-decoration: none; }
 .assembly-actions { display: flex; flex-wrap: wrap; gap: .45rem; }

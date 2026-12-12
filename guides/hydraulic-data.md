@@ -46,6 +46,8 @@ console.log(reverse.loss); // { kind: 'fixedK', k: 7 }
 
 `direction: 'forward'` restricts a model to the ordered pair in its `flowPath`. `direction: 'both'` permits reversal. Fitting models default to `both`; area-change models default to `forward`. When a bidirectional model is resolved in reverse, the returned `flowPath` reflects your request and its reference port is retained.
 
+From 4.1, the resolver returns `ResolvedHydraulicCharacteristics`, whose `direction` is always explicit. Consumers should use this value directly. The stored source characteristics and their JSON remain unchanged, including an omitted direction. Resolution may return a separate frozen object to fill the default; repeated resolution of the same validated source and path reuses the result. An explicitly supplied direction takes precedence over the default.
+
 Use `{ model: 'model-id' }` to choose a specific correlation, optionally combined with `flowPath`. A path set can supply `defaultModel` for otherwise ambiguous choices. The resolver throws if no model matches, if several match without a selection/default, or if the requested direction is unsupported. It also throws when the component has no hydraulic data. It returns characteristics, not a calculated pressure drop.
 
 Each model describes an alternative, not another resistance to add. Model IDs identify choices within one definition; they are separate from the installed IDs assigned by `PipeSegment`. You can retain a choice on a segment placement:

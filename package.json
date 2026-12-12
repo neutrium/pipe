@@ -1,6 +1,6 @@
 {
 	"name": "@neutrium/pipe",
-	"version": "4.0.0",
+	"version": "4.1.0",
 	"description": "The pipe module of the Neutrium library",
 	"type": "module",
 	"sideEffects": false,

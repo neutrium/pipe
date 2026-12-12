@@ -3,7 +3,8 @@ import type { Quantity } from '@neutrium/quantity';
 import type { SegmentComponent } from '../pipes/PipeSegmentDefinition.js';
 import { normalizePipeSegmentDefinition } from '../pipes/normalizePipeSegmentDefinition.js';
 import { nonNegativeLength } from '../validation.js';
-import { validateString } from '../internal/validation.js';
+import { validateString, atField } from '../internal/validation.js';
+import { resolveSegmentComponentOrientation } from '../pipes/orientation.js';
 import { PipeTypeError, PipeRangeError } from '../errors.js';
 import { fields, identity, normalizeNode, normalizePlacement } from './validation.js';
 import type { PipeNetworkSegment, PipeNetworkComponent, PipeNetworkSplitOptions, PipeNetworkSplitResult,
@@ -128,16 +129,12 @@ export function prepareExposure(original: PipeNetworkSegment, id: string, option
 	const label = downstreamIdentity(original, options.downstream);
 	const upstream = segment(original, original, before, original.segment.components.slice(0, index), original.ports.inlet, nodes.upstream.id);
 	const downstream = segment(original, label, after, original.segment.components.slice(index + 1), nodes.downstream.id, original.ports.outlet);
-	const flowPath = item.orientation === 'reverse' ? ['outlet', 'inlet'] as const : ['inlet', 'outlet'] as const;
-
-	if (item.selection?.flowPath && item.selection.flowPath.some((port, i) => port !== flowPath[i]))
-	{
-		throw new PipeTypeError('Selected flow path conflicts with inline orientation', { code: 'INVALID_PORT', field: 'component.selection.flowPath', value: item.selection.flowPath });
-	}
+	const oriented = atField('component', () => resolveSegmentComponentOrientation(item));
+	const flowPath = oriented.flowPath;
 
 	// Inline fitting evaluation uses the run direction. Preserve that implicit choice when moving to a standalone loss/valve placement.
 	// Pump/custom performance owns its port direction and must not receive an invented selection.
-	const selection = !item.definition.performance || item.definition.performance.kind === 'valve' ? { ...item.selection, flowPath } : item.selection;
+	const selection = !item.definition.performance || item.definition.performance.kind === 'valve' ? oriented : item.selection;
 	const component = normalizePlacement({ kind: 'component', id: item.id, name: item.name, definition: item.definition as ComponentDefinition,
 		ports: { [flowPath[0]]: nodes.upstream.id, [flowPath[1]]: nodes.downstream.id },
 		...(selection === undefined ? {} : { selection }) }) as PipeNetworkComponent;

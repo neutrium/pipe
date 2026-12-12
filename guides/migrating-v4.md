@@ -6,6 +6,11 @@ If upgrading from version 2, first follow the [version 3 migration guide](migrat
 
 ## Dependencies and runtime
 
+In 4.1, `resolveComponentHydraulics()` returns `ResolvedHydraulicCharacteristics` with a required effective `direction`.
+Remove consumer-side default-direction inference. Resolved data may be a different object from the attached characteristics when the source omits direction; the source and persisted JSON are unchanged. Repeated resolution of validated data retains stable result identity.
+
+Version 4.1 adds `resolveSegmentComponentOrientation()` and the `OrientedSegmentSelection` type to `/segments`, `/pipes` and the root. Consumers can replace their inline orientation checks with this shared resolver. It derives a required flow path, retains model selection and rejects conflicting paths without requiring hydraulic performance data. See [pipe runs](pipe-segments.md).
+
 Node.js 24 or newer and ES module imports remain required. Upgrade pipe and any direct Quantity dependency together:
 
 ```sh

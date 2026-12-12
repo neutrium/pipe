@@ -152,6 +152,18 @@ Segments also have an `id` and `name`; the default segment name is `Pipe segment
 
 `selection.flowPath` uses the component's own port names. It requests a flow direction through a model; `orientation` describes how the component is physically installed. Selecting a reverse orientation does not make a forward-only loss correlation valid in both directions. See [model selection](hydraulic-data.md#select-one-model-and-flow-direction) for resolving a supported path.
 
+Use the shared orientation resolver when adapting an inline placement for evaluation:
+
+```ts
+import { resolveSegmentComponentOrientation } from '@neutrium/pipe/segments';
+
+const selection = resolveSegmentComponentOrientation(isolation);
+// Forward: ['inlet', 'outlet']; reverse: ['outlet', 'inlet'].
+console.log(selection.flowPath);
+```
+
+This function accepts a segment component or an object with `orientation` and optional `selection`. It returns a detached, frozen `OrientedSegmentSelection` with a required flow path, retaining any model ID. An explicit path must match the orientation or it throws `INVALID_PORT` at `selection.flowPath`. It validates selection shape and port names without requiring performance data or resolving a loss model. Physical network exposure uses this same rule. Pump and custom performance retain their own reference directions; the result describes physical placement, not the operating flow.
+
 Components are ordered from segment inlet to outlet. There is no automatic position along the pipe; ordering does not imply a distance.
 
 ## Edit a standalone segment

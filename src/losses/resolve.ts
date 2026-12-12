@@ -1,6 +1,6 @@
 import type { ComponentDefinition, ComponentMetadata } from '../components/Component.js';
 import type { PortDefinition } from '../connections/Port.js';
-import type { HydraulicCharacteristics, HydraulicModelSet, HydraulicModelSetInput, HydraulicSelection } from './types.js';
+import type { HydraulicCharacteristics, ResolvedHydraulicCharacteristics, HydraulicModelSet, HydraulicModelSetInput, HydraulicSelection } from './types.js';
 import { prepareHydraulics, invalid } from './prepare.js';
 import { snapshotMetadata } from '../internal/readonly.js';
 import { validateObject, validateString } from '../internal/validation.js';
@@ -9,7 +9,8 @@ import { normalizeJunctionModel } from './junction.js';
 import { normalizeHydraulicSelection } from './selection.js';
 
 const normalizedModels = new NormalizedCache<HydraulicModelSetInput>();
-const reversedModels = new WeakMap<HydraulicCharacteristics, HydraulicCharacteristics>();
+const resolvedModels = new WeakMap<HydraulicCharacteristics, ResolvedHydraulicCharacteristics>();
+const reversedModels = new WeakMap<ResolvedHydraulicCharacteristics, ResolvedHydraulicCharacteristics>();
 
 /**
  * Validate and copy a set of alternative correlations or coupled-junction parameters against named ports.
@@ -84,12 +85,13 @@ export function normalizeHydraulicModels(input: HydraulicModelSetInput, ports: R
 
 /**
  * Select one correlation by model ID, flow direction, or the set's default model.
- * Returns its characteristics for use by a hydraulic evaluator; alternatives are never summed.
+ * Returns characteristics with an explicit effective direction; alternatives are never summed.
+ * Stored source data is unchanged. Repeated resolution of validated data reuses immutable results.
  * @param component Component with either single characteristics or a set of models.
  * @param selection Optional model ID and ordered pair of component port names.
  * @throws If the choice is ambiguous, the direction is unsupported, no data is available, or the model is a coupled junction.
  */
-export function resolveComponentHydraulics(component: Pick<ComponentDefinition, 'ports' | 'hydraulics' | 'hydraulicModels'>, selection: HydraulicSelection = {}): HydraulicCharacteristics
+export function resolveComponentHydraulics(component: Pick<ComponentDefinition, 'ports' | 'hydraulics' | 'hydraulicModels'>, selection: HydraulicSelection = {}): ResolvedHydraulicCharacteristics
 {
 	validateObject(component, 'component', 'INVALID_COMPONENT');
 	selection = normalizeHydraulicSelection(selection, component.ports);
@@ -104,7 +106,7 @@ export function resolveComponentHydraulics(component: Pick<ComponentDefinition, 
 		const [a, b] = model.flowPath;
 
 		return requested[0] === a && requested[1] === b ||
-			(model.direction ?? (isFitting(model) ? 'both' : 'forward')) === 'both' && requested[0] === b && requested[1] === a;
+			effectiveDirection(model) === 'both' && requested[0] === b && requested[1] === a;
 	};
 
 	if (component.hydraulics !== undefined && component.hydraulicModels !== undefined)
@@ -161,23 +163,43 @@ export function resolveComponentHydraulics(component: Pick<ComponentDefinition, 
 		}
 	}
 
-	if (requested && (requested[0] !== chosen.flowPath[0] || requested[1] !== chosen.flowPath[1]))
+	const resolved = resolveDirection(chosen);
+
+	if (requested && (requested[0] !== resolved.flowPath[0] || requested[1] !== resolved.flowPath[1]))
 	{
-		let reversed = reversedModels.get(chosen);
+		let reversed = reversedModels.get(resolved);
 
 		if (!reversed)
 		{
-			reversed = Object.freeze({ ...chosen, flowPath: Object.freeze([...requested]) as readonly [string, string] });
-			reversedModels.set(chosen, reversed);
+			reversed = Object.freeze({ ...resolved, flowPath: Object.freeze([...requested]) as readonly [string, string] });
+			reversedModels.set(resolved, reversed);
 		}
 
 		return reversed;
 	}
 
-	return chosen;
+	return resolved;
 }
 
-function isFitting(model: HydraulicCharacteristics): boolean
+function effectiveDirection(model: HydraulicCharacteristics): 'both' | 'forward'
 {
-	return ['fixedK', 'twoK', 'threeK', 'equivalentLength'].includes(model.loss.kind);
+	return model.direction ?? (['fixedK', 'twoK', 'threeK', 'equivalentLength'].includes(model.loss.kind) ? 'both' : 'forward');
+}
+
+function resolveDirection(model: HydraulicCharacteristics): ResolvedHydraulicCharacteristics
+{
+	if (model.direction !== undefined)
+	{
+		return model as ResolvedHydraulicCharacteristics;
+	}
+
+	let resolved = resolvedModels.get(model);
+
+	if (!resolved)
+	{
+		resolved = Object.freeze({ ...model, direction: effectiveDirection(model) });
+		resolvedModels.set(model, resolved);
+	}
+
+	return resolved;
 }

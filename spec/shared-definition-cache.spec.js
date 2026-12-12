@@ -89,7 +89,10 @@ describe('trusted hydraulic reuse', () => {
 	const characteristics = () => ({ name: 'Test', loss: { kind: 'fixedK', k: 1 }, referencePort: 'inlet', flowPath: ['inlet', 'outlet'] });
 	it('reuses built-in normalized characteristics and reverse paths', () => {
 		const valve = Valve.fromPipe(pipe, { valveType: 'globe', catalogueKey: 'twoK/valve-globe' });
-		expect(resolveComponentHydraulics(valve)).toBe(valve.hydraulics);
+		const resolved = resolveComponentHydraulics(valve);
+		expect(resolved.loss).toBe(valve.hydraulics.loss);
+		expect(resolved.direction).toBe('both');
+		expect(resolveComponentHydraulics(valve)).toBe(resolved);
 		const reverse = { flowPath: ['outlet', 'inlet'] };
 		expect(resolveComponentHydraulics(valve, reverse)).toBe(resolveComponentHydraulics(valve, reverse));
 		expect(valve.hydraulics.flowPath).toEqual(['inlet', 'outlet']);

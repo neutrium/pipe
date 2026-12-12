@@ -1,4 +1,6 @@
 export { normalizePipeSegmentDefinition } from './normalizePipeSegmentDefinition.js';
+export { resolveSegmentComponentOrientation } from './orientation.js';
+export type { OrientedSegmentSelection } from './orientation.js';
 export { Pipe } from "./Pipe.js";
 export type { RawPipe } from "./Pipe.js";
 export type { PipeDefinition } from './PipeDefinition.js';

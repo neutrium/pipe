@@ -100,6 +100,12 @@ export interface HydraulicCharacteristics extends LossSpecification<HydraulicLos
 	readonly nominalDiameter?: Quantity;
 }
 
+/** Selected characteristics with the effective direction made explicit by the resolver. */
+export interface ResolvedHydraulicCharacteristics extends HydraulicCharacteristics
+{
+	readonly direction: 'both' | 'forward';
+}
+
 export interface HydraulicCharacteristicsInput extends Omit<HydraulicCharacteristics, 'nominalDiameter' | 'reference'>
 {
 	readonly nominalDiameter?: string | Quantity;

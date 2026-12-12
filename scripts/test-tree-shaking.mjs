@@ -73,7 +73,7 @@ export async function testTreeShaking(consumer = repository)
 		assert.ok(!retained.some(id => id.endsWith('@neutrium/math/dist/engine.js')),
 			'Physical definitions must exclude math evaluation and regression algorithms');
 
-		if (symbol === 'normalizePipeSegmentDefinition' || symbol === 'reducerTaperAngle' || symbol === 'PipeNetwork') {
+		if (symbol === 'normalizePipeSegmentDefinition' || symbol === 'resolveSegmentComponentOrientation' || symbol === 'reducerTaperAngle' || symbol === 'PipeNetwork') {
 			assert.ok(!retained.some(id => /^dist\/catalogues\//.test(id)), 'Structural helpers must exclude loss catalogues');
 			assert.ok(!retained.includes('dist/pipes/PipeSegment.js'), 'Structural helpers must exclude the builder');
 		}
@@ -178,12 +178,21 @@ export async function testTreeShaking(consumer = repository)
 		},
 		{
 			symbol: 'PipeNetwork', subpath: '/network',
-			modules: [...componentModules, 'dist/pipes/normalizePipeSegmentDefinition.js', 'dist/pipes/segment-data.js'],
+			modules: [...componentModules, 'dist/pipes/normalizePipeSegmentDefinition.js', 'dist/pipes/segment-data.js', 'dist/pipes/orientation.js'],
 			source: `export function verify() {
 				const assembly = new PipeNetwork({ name: 'Plant' });
 				const a = assembly.addNode({ name: 'A', elevation: '-1m' });
 				const restored = PipeNetwork.fromJSON(JSON.stringify(assembly));
 				return restored.nodes[0].id === a.id && restored.nodes[0].elevation.eq('-1m');
+			}`,
+		},
+		{
+			symbol: 'resolveSegmentComponentOrientation', subpath: '/segments',
+			modules: ['dist/pipes/orientation.js'],
+			source: `export function verify() {
+				const selection = resolveSegmentComponentOrientation({ orientation: 'reverse', selection: { model: 'pending' } });
+				return selection.flowPath.join(',') === 'outlet,inlet' && selection.model === 'pending' &&
+					Object.isFrozen(selection) && Object.isFrozen(selection.flowPath);
 			}`,
 		},
 		{
@@ -235,7 +244,9 @@ export async function testTreeShaking(consumer = repository)
 			source: `${portSetup} import { resolveComponentHydraulics } from '@neutrium/pipe/losses'; export function verify() {
 				const valve = new Valve({ valveType: 'ball', inlet: port, boreDiameter: '15mm', hydraulics: {
 					name: 'Test', loss: { kind: 'fixedK', k: 1 }, referencePort: 'inlet', flowPath: ['inlet', 'outlet'] } });
-				return resolveComponentHydraulics(valve) === valve.hydraulics && valve.ports.inlet === port && valve.ports.outlet === port && valve.boreDiameter.eq('15mm') &&
+				const resolved = resolveComponentHydraulics(valve);
+				return resolved.direction === 'both' && resolved.loss === valve.hydraulics.loss && resolveComponentHydraulics(valve) === resolved &&
+					valve.ports.inlet === port && valve.ports.outlet === port && valve.boreDiameter.eq('15mm') &&
 					Object.getOwnPropertyDescriptor(valve, 'valveType').writable === false;
 			}`,
 		},

@@ -30,3 +30,5 @@ export * from './network/index.js';
 export type { CatalogueBinding, InjectedPipeSegmentCatalogueOptions } from './pipes/SegmentBuilder.js';
 
 export { SegmentBuilder } from './pipes/SegmentBuilder.js';
+export { resolveSegmentComponentOrientation } from './pipes/orientation.js';
+export type { OrientedSegmentSelection } from './pipes/orientation.js';

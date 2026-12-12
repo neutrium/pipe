@@ -168,7 +168,8 @@ describe('network definition reuse', () => {
 		expect(first.definition).toBe(second.definition);
 		expect(network.toDefinition().placements[0].definition).toBe(first.definition);
 		expect(network.toDefinition().nodes[0]).toBe(network.nodes[0]);
-		expect(resolveComponentHydraulics(first.definition)).toBe(first.definition.hydraulics);
+		expect(resolveComponentHydraulics(first.definition).loss).toBe(first.definition.hydraulics.loss);
+		expect(resolveComponentHydraulics(first.definition)).toBe(resolveComponentHydraulics(first.definition));
 		expect(PipeNetwork.fromJSON(JSON.stringify(network)).placements).toHaveLength(2);
 	});
 	it('does not cache shallow-frozen definitions with mutable children', () => {

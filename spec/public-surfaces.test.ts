@@ -12,6 +12,17 @@ import type { PumpCurveInput, PumpCurveDefinitionInput } from '@neutrium/pipe/pu
 import { Pump, normalizePumpPerformance } from '@neutrium/pipe/pumps';
 import type { PumpPerformance, PumpCurvePointInput } from '@neutrium/pipe/pumps';
 import { normalizeHydraulicSelection } from '@neutrium/pipe/losses';
+import { resolveSegmentComponentOrientation, type OrientedSegmentSelection } from '@neutrium/pipe/segments';
+
+const oriented: OrientedSegmentSelection = resolveSegmentComponentOrientation({ orientation: 'reverse' });
+const selectedPath: readonly [string, string] = oriented.flowPath;
+root.resolveSegmentComponentOrientation({ orientation: 'forward', selection: { model: 'pending' } });
+pipes.resolveSegmentComponentOrientation({ orientation: 'forward' });
+// @ts-expect-error Resolved paths are immutable.
+oriented.flowPath[0] = 'outlet';
+// @ts-expect-error Inline orientation has exactly two supported values.
+resolveSegmentComponentOrientation({ orientation: 'sideways' });
+void selectedPath;
 
 const pipe: pipes.PipeDefinition = new pipes.Pipe('25mm', '2mm');
 const portPipe: pipes.PipeDefinition = pipe;
